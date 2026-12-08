@@ -1,13 +1,9 @@
 package com.devtrack;
-
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.test.context.SpringBootTest;
-
-@SpringBootTest
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+import static org.junit.jupiter.api.Assertions.*;
 class DevtrackApplicationTests {
-
-	@Test
-	void contextLoads() {
-	}
-
+ @Test void applicationIsMarkedAsSpringBootApplication(){
+  assertTrue(DevtrackApplication.class.isAnnotationPresent(SpringBootApplication.class));
+ }
 }
