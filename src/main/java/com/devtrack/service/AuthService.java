@@ -9,8 +9,6 @@ import com.devtrack.repository.UserRepository;
 import jakarta.validation.Valid;
 import org.springframework.stereotype.Service;
 
-import java.util.Optional;
-
 @Service
 public class AuthService {
     private UserRepository userRepository;
