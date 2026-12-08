@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class HealthCheckTest {
  @Test void returnsHealthyStatus(){
-  ResponseEntity<UserResponse> response=new healthCheck().healthCheckUp();
+  ResponseEntity<UserResponse> response=new HealthCheck().healthCheckUp();
   assertEquals(HttpStatus.OK,response.getStatusCode());
   assertNotNull(response.getBody());
   assertEquals("Up",response.getBody().status());
