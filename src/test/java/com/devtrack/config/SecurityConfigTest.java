@@ -8,6 +8,7 @@ import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Primary;
 import org.springframework.context.annotation.Import;
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetailsService;
@@ -21,8 +22,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest(properties = {
         "JWT_SECRET=MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
-        "JWT_EXPIRATION_MS=3600000",
-        "spring.autoconfigure.exclude=org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration,org.springframework.boot.autoconfigure.orm.jpa.HibernateJpaAutoConfiguration"
+        "JWT_EXPIRATION_MS=3600000"
 })
 @AutoConfigureMockMvc
 @Import({SecurityConfigTest.TestUsers.class, SecurityConfigTest.ProtectedTestController.class})
@@ -33,6 +33,7 @@ class SecurityConfigTest {
     @TestConfiguration
     static class TestUsers {
         @Bean
+        @Primary
         UserDetailsService testUserDetailsService() {
             return new InMemoryUserDetailsManager(
                     User.withUsername("security-user@example.com").password("{noop}password")
