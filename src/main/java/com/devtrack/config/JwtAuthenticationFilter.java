@@ -45,7 +45,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 }
             }
 
-        } catch (JwtException | IllegalArgumentException | UsernameNotFoundException exception) {
+        } catch (JwtException | IllegalArgumentException |
+                 UsernameNotFoundException exception) {
             SecurityContextHolder.clearContext();
         }
         filterChain.doFilter(request, response);
