@@ -1,3 +1,4 @@
+
 package com.devtrack.service;
 
 import com.devtrack.dto.UserRequestDto;
@@ -5,42 +6,55 @@ import com.devtrack.dto.UserResponseDto;
 import com.devtrack.entity.User;
 import com.devtrack.mapper.UserMapper;
 import com.devtrack.repository.UserRepository;
+
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
-public class UserServiceTest {
-    @Mock
-    private UserMapper userMapper;
+class UserServiceTest {
+
     @Mock
     private UserRepository userRepository;
+
     @Mock
-    private UserRequestDto userRequestDto;
+    private UserMapper userMapper;
 
     @InjectMocks
     private UserService userService;
 
     @Test
     void shouldRegisterUserSuccessfully() {
+
         // Arrange
+        UserRequestDto request = new UserRequestDto(
+                "John",
+                "john@gmail.com",
+                "password123"
+        );
+
         User user = new User();
         User savedUser = new User();
-        UserResponseDto expectedResponse = new UserResponseDto();
 
-        when(userRequestDto.getEmail())
-                .thenReturn("test@gmail.com");
+        UserResponseDto expectedResponse =
+                new UserResponseDto(
+                        "1",
+                        "John",
+                        "john@gmail.com",
+                        null,
+                        null
+                );
 
-        when(userRepository.existsByEmail("test@gmail.com"))
+        when(userRepository.existsByEmail("john@gmail.com"))
                 .thenReturn(false);
 
-        when(userMapper.toEntity(userRequestDto))
+        when(userMapper.toEntity(request))
                 .thenReturn(user);
 
         when(userRepository.save(user))
@@ -51,14 +65,14 @@ public class UserServiceTest {
 
         // Act
         UserResponseDto actualResponse =
-                userService.registerNewUser(userRequestDto);
+                userService.registerNewUser(request);
 
         // Assert
         assertSame(expectedResponse, actualResponse);
 
-        verify(userRepository).existsByEmail("test@gmail.com");
+        verify(userRepository).existsByEmail("john@gmail.com");
+        verify(userMapper).toEntity(request);
         verify(userRepository).save(user);
-        verify(userMapper).toEntity(userRequestDto);
         verify(userMapper).toResponse(savedUser);
     }
 }
