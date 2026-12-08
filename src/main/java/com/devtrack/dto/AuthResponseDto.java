@@ -14,12 +14,12 @@ public class AuthResponseDto {
     public AuthResponseDto() {
     }
 
-    public String getToken() {
+    public String getAccessToken() {
         return accessToken;
     }
 
-    public void setToken(String token) {
-        this.accessToken = token;
+    public void setAccessToken(String accessToken) {
+        this.accessToken = accessToken;
     }
 
     public String getTokenType() {
