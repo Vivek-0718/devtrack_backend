@@ -2,6 +2,7 @@ package com.devtrack.config;
 
 import com.devtrack.dto.AuthRequestDto;
 import com.devtrack.dto.AuthResponseDto;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
@@ -26,6 +27,10 @@ public class AuthService {
 
         String token = jwtService.generateToken(userDetails);
 
-        return new AuthResponseDto(token, "Bearer", 3600);
+        return new AuthResponseDto(
+                token,
+                "Bearer",
+                jwtService.getExpirationSeconds()
+        );
     }
 }

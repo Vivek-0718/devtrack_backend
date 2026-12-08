@@ -55,4 +55,8 @@ public class JwtService {
         return email.equals(userDetails.getUsername());
     }
 
+    public long getExpirationSeconds() {
+        return expiration / 1000;
+    }
+
 }

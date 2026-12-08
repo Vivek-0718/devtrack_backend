@@ -4,10 +4,10 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 
 public class AuthRequestDto {
-    @NotBlank(message = "E-mail should not be empty")
-    @Email(message = "Enter a valid E-mail")
+    @NotBlank(message = "email should not be empty")
+    @Email(message = "enter a valid E-mail")
     private String email;
-    @NotBlank(message = "Password should not be empty")
+    @NotBlank(message = "password should not be empty")
     private String password;
 
     public AuthRequestDto(String email, String password) {

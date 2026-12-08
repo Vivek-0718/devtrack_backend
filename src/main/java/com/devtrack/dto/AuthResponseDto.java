@@ -1,12 +1,12 @@
 package com.devtrack.dto;
 
 public class AuthResponseDto {
-    private String token;
+    private String accessToken;
     private String tokenType;
     private long expiresIn;
 
     public AuthResponseDto(String token, String tokenType, long expiresIn) {
-        this.token = token;
+        this.accessToken = token;
         this.tokenType = tokenType;
         this.expiresIn = expiresIn;
     }
@@ -15,11 +15,11 @@ public class AuthResponseDto {
     }
 
     public String getToken() {
-        return token;
+        return accessToken;
     }
 
     public void setToken(String token) {
-        this.token = token;
+        this.accessToken = token;
     }
 
     public String getTokenType() {
