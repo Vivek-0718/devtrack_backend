@@ -10,11 +10,11 @@ import jakarta.validation.Valid;
 import org.springframework.stereotype.Service;
 
 @Service
-public class AuthService {
+public class UserService {
     private UserRepository userRepository;
     private UserMapper userMapper;
 
-    public AuthService(UserRepository userRepository, UserMapper userMapper) {
+    public UserService(UserRepository userRepository, UserMapper userMapper) {
         this.userRepository = userRepository;
         this.userMapper = userMapper;
     }
