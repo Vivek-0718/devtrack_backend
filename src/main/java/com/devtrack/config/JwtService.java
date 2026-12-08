@@ -48,11 +48,22 @@ public class JwtService {
                 .getSubject();
     }
 
-    public boolean isTokenValid(
-            String token,
-            UserDetails userDetails) {
+    public boolean isTokenValid(String token, UserDetails userDetails) {
         String email = extractUsername(token);
-        return email.equals(userDetails.getUsername());
+
+        return email.equals(userDetails.getUsername())
+                && !isTokenExpired(token);
+    }
+
+    private boolean isTokenExpired(String token) {
+        Date expirationDate = Jwts.parser()
+                .verifyWith(getSigningKey())
+                .build()
+                .parseSignedClaims(token)
+                .getPayload()
+                .getExpiration();
+
+        return expirationDate.before(new Date());
     }
 
     public long getExpirationSeconds() {
