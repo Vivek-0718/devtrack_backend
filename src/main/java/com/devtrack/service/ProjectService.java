@@ -1,6 +1,7 @@
 package com.devtrack.service;
 
 import com.devtrack.dto.ProjectRequestDto;
+import com.devtrack.dto.ProjectResponseDto;
 import com.devtrack.entity.Project;
 import com.devtrack.entity.User;
 import com.devtrack.enums.UserRole;
@@ -29,7 +30,7 @@ public class ProjectService {
     }
 
     @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
-    public Project createProject(ProjectRequestDto request){
+    public ProjectResponseDto createProject(ProjectRequestDto request){
         User currentUser = getCurrentUser();
 
         Project project = new Project();
@@ -38,9 +39,17 @@ public class ProjectService {
         project.setDescription(request.getDescription());
         project.setOwner(currentUser);
 
-        return projectRepository.save(project);
+        Project savedProject = projectRepository.save(project);
+
+        return new ProjectResponseDto(
+                savedProject.getId(),
+                savedProject.getName(),
+                savedProject.getDescription(),
+                savedProject.getOwner().getId(),
+                savedProject.getOwner().getName()
+        );
     }
-    private void checkProjectAccess(Project project, User user) {
+    public void checkProjectAccess(Project project, User user) {
 
         if (user.getRole() == UserRole.ADMIN) {
             return;

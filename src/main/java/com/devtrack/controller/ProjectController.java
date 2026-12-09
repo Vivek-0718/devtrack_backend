@@ -1,6 +1,7 @@
 package com.devtrack.controller;
 
 import com.devtrack.dto.ProjectRequestDto;
+import com.devtrack.dto.ProjectResponseDto;
 import com.devtrack.service.ProjectService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -21,7 +22,7 @@ public class ProjectController {
     }
 
     @PostMapping
-    public ResponseEntity<?> createProject(
+    public ResponseEntity<ProjectResponseDto> createProject(
             @Valid @RequestBody ProjectRequestDto request) {
         return ResponseEntity
                 .status(HttpStatus.CREATED)
