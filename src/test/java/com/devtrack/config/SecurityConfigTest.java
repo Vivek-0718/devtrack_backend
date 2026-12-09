@@ -8,7 +8,6 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
 import org.springframework.context.annotation.Import;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
@@ -29,11 +28,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc
 @Import({SecurityConfigTest.TestUsers.class, SecurityConfigTest.ProtectedTestController.class})
 class SecurityConfigTest {
-    @Autowired MockMvc mvc;
-    @Autowired JwtService jwtService;
+    @Autowired
+    MockMvc mvc;
+    @Autowired
+    JwtService jwtService;
 
     @TestConfiguration
-    @EnableMethodSecurity
     static class TestUsers {
         @Bean
         @Primary
@@ -41,6 +41,10 @@ class SecurityConfigTest {
             return new InMemoryUserDetailsManager(
                     User.withUsername("developer@example.com").password("{noop}password")
                             .authorities("ROLE_DEVELOPER").build(),
+                    User.withUsername("manager@example.com")
+                            .password("{noop}password")
+                            .authorities("ROLE_MANAGER")
+                            .build(),
                     User.withUsername("admin@example.com").password("{noop}password")
                             .authorities("ROLE_ADMIN").build());
         }
@@ -49,15 +53,21 @@ class SecurityConfigTest {
     @RestController
     static class ProtectedTestController {
         @GetMapping("/test/protected")
-        String protectedResource() { return "protected"; }
+        String protectedResource() {
+            return "protected";
+        }
 
         @PreAuthorize("hasRole('ADMIN')")
         @GetMapping("/test/admin")
-        String adminOnlyResource() { return "admin"; }
+        String adminOnlyResource() {
+            return "admin";
+        }
 
         @PreAuthorize("hasRole('DEVELOPER')")
         @GetMapping("/test/developer")
-        String developerResource() { return "developer"; }
+        String developerResource() {
+            return "developer";
+        }
     }
 
     private String tokenFor(String email, String role) {
@@ -101,10 +111,26 @@ class SecurityConfigTest {
     }
 
     @Test
+    void managerCannotAccessAdminOnlyEndpoint() throws Exception {
+        mvc.perform(get("/test/admin")
+                        .header("Authorization",
+                                "Bearer " + tokenFor("manager@example.com", "MANAGER")))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
     void adminCanAccessAdminOnlyEndpoint() throws Exception {
         mvc.perform(get("/test/admin")
                         .header("Authorization", "Bearer " + tokenFor("admin@example.com", "ADMIN")))
                 .andExpect(status().isOk());
+    }
+
+    @Test
+    void adminCannotAccessDeveloperOnlyEndpoint() throws Exception {
+        mvc.perform(get("/test/developer")
+                        .header("Authorization",
+                                "Bearer " + tokenFor("admin@example.com", "ADMIN")))
+                .andExpect(status().isForbidden());
     }
 
     @Test

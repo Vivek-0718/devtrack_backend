@@ -1,7 +1,5 @@
 package com.devtrack.config;
 
-import com.devtrack.config.JwtAuthenticationFilter;
-import com.devtrack.config.JwtService;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
