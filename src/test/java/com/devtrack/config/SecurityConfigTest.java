@@ -7,7 +7,10 @@ import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
 import org.springframework.context.annotation.Import;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.core.userdetails.User;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 import org.springframework.test.web.servlet.MockMvc;
@@ -28,13 +31,16 @@ class SecurityConfigTest {
     @Autowired JwtService jwtService;
 
     @TestConfiguration
+    @EnableMethodSecurity
     static class TestUsers {
         @Bean
         @Primary
         UserDetailsService testUserDetailsService() {
             return new InMemoryUserDetailsManager(
-                    User.withUsername("security-user@example.com").password("{noop}password")
-                            .authorities("ROLE_DEVELOPER").build());
+                    User.withUsername("developer@example.com").password("{noop}password")
+                            .authorities("ROLE_DEVELOPER").build(),
+                    User.withUsername("admin@example.com").password("{noop}password")
+                            .authorities("ROLE_ADMIN").build());
         }
     }
 
@@ -42,6 +48,20 @@ class SecurityConfigTest {
     static class ProtectedTestController {
         @GetMapping("/test/protected")
         String protectedResource() { return "protected"; }
+
+        @PreAuthorize("hasRole('ADMIN')")
+        @GetMapping("/test/admin")
+        String adminOnlyResource() { return "admin"; }
+
+        @PreAuthorize("hasRole('DEVELOPER')")
+        @GetMapping("/test/developer")
+        String developerResource() { return "developer"; }
+    }
+
+    private String tokenFor(String email, String role) {
+        UserDetails user = User.withUsername(email).password("{noop}password")
+                .authorities("ROLE_" + role).build();
+        return jwtService.generateToken(user);
     }
 
     @Test
@@ -52,10 +72,8 @@ class SecurityConfigTest {
 
     @Test
     void validBearerTokenAllowsAccessToProtectedEndpoint() throws Exception {
-        User user = (User) User.withUsername("security-user@example.com").password("{noop}password")
-                .authorities("ROLE_DEVELOPER").build();
-        String token = jwtService.generateToken(user);
-        mvc.perform(get("/test/protected").header("Authorization", "Bearer " + token))
+        mvc.perform(get("/test/protected")
+                        .header("Authorization", "Bearer " + tokenFor("developer@example.com", "DEVELOPER")))
                 .andExpect(status().isOk());
     }
 
@@ -69,5 +87,32 @@ class SecurityConfigTest {
     void permitAllAuthRouteDoesNotRequireToken() throws Exception {
         mvc.perform(get("/api/auth/not-a-real-route"))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void developerCannotAccessAdminOnlyEndpoint() throws Exception {
+        mvc.perform(get("/test/admin")
+                        .header("Authorization", "Bearer " + tokenFor("developer@example.com", "DEVELOPER")))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void adminCanAccessAdminOnlyEndpoint() throws Exception {
+        mvc.perform(get("/test/admin")
+                        .header("Authorization", "Bearer " + tokenFor("admin@example.com", "ADMIN")))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void unauthenticatedUserCannotAccessProtectedEndpoint() throws Exception {
+        mvc.perform(get("/test/developer"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void developerCanAccessDeveloperEndpoint() throws Exception {
+        mvc.perform(get("/test/developer")
+                        .header("Authorization", "Bearer " + tokenFor("developer@example.com", "DEVELOPER")))
+                .andExpect(status().isOk());
     }
 }
