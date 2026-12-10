@@ -103,6 +103,47 @@ class SecurityConfigTest {
                 .andExpect(status().isBadRequest());
     }
 
+
+    @Test
+    void loginRouteIsPublicWithoutBearerToken() throws Exception {
+        mvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email":"invalid-email","password":""}
+                                """))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void authRoutesAreNotPublicForOtherHttpMethods() throws Exception {
+        mvc.perform(get("/api/auth/register"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void developerCannotCreateProject() throws Exception {
+        mvc.perform(post("/api/projects")
+                        .header("Authorization",
+                                "Bearer " + tokenFor("developer@example.com", "DEVELOPER"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name":"Restricted project","description":"Developer cannot create projects"}
+                                """))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void developerCannotCreateTask() throws Exception {
+        mvc.perform(post("/api/projects/project-1/tasks")
+                        .header("Authorization",
+                                "Bearer " + tokenFor("developer@example.com", "DEVELOPER"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"title":"Restricted task","description":"Developer cannot create tasks"}
+                                """))
+                .andExpect(status().isForbidden());
+    }
+
     @Test
     void developerCannotAccessAdminOnlyEndpoint() throws Exception {
         mvc.perform(get("/test/admin")
