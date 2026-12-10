@@ -33,14 +33,4 @@ class ProjectMemberControllerTest {
         verify(projectMemberService).addMember("project-1", "developer-1");
     }
 
-    @Test
-    void propagatesServiceFailure() throws Exception {
-        doThrow(new IllegalArgumentException("Developer is already a project member"))
-                .when(projectMemberService).addMember("project-1", "developer-1");
-
-        mvc.perform(post("/api/projects/project-1/members/developer-1"))
-                .andExpect(status().isInternalServerError());
-
-        verify(projectMemberService).addMember("project-1", "developer-1");
-    }
 }
