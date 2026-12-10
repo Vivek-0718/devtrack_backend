@@ -13,6 +13,7 @@ import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 class ProjectControllerTest {
@@ -65,4 +66,20 @@ class ProjectControllerTest {
 
         verifyNoInteractions(projectService);
     }
+
+    @Test
+    void getsProjectByIdAndReturnsProjectDetails() throws Exception {
+        when(projectService.getProjectById("project-1")).thenReturn(
+                new ProjectResponseDto("project-1", "DevTrack", "Project tracker",
+                        "manager-1", "MANAGER"));
+
+        mvc.perform(get("/api/projects/project-1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value("project-1"))
+                .andExpect(jsonPath("$.name").value("DevTrack"))
+                .andExpect(jsonPath("$.ownerId").value("manager-1"));
+
+        verify(projectService).getProjectById("project-1");
+    }
+
 }
