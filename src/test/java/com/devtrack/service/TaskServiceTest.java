@@ -160,6 +160,8 @@ class TaskServiceTest {
         authenticateAs(manager);
         when(projectRepository.findById("project-1")).thenReturn(Optional.of(project));
         when(userRepository.findById("manager-2")).thenReturn(Optional.of(anotherManager));
+        doThrow(new IllegalArgumentException("Only developers can be assigned tasks"))
+                .when(projectService).checkDeveloperMembership(project, anotherManager);
 
         assertThrows(IllegalArgumentException.class,
                 () -> taskService.createTask("project-1",
@@ -245,6 +247,8 @@ class TaskServiceTest {
         authenticateAs(admin);
         when(taskRepository.findById("task-1")).thenReturn(Optional.of(task));
         when(userRepository.findById("admin-1")).thenReturn(Optional.of(admin));
+        doThrow(new IllegalArgumentException("Only developers can be assigned tasks"))
+                .when(projectService).checkDeveloperMembership(task.getProject(), admin);
 
         assertThrows(IllegalArgumentException.class,
                 () -> taskService.assignTask("task-1", "admin-1"));
