@@ -186,4 +186,13 @@ class SecurityConfigTest {
                         .header("Authorization", "Bearer " + tokenFor("developer@example.com", "DEVELOPER")))
                 .andExpect(status().isOk());
     }
+
+    @Test
+    void developerCannotAddProjectMembers() throws Exception {
+        mvc.perform(post("/api/projects/project-1/members/developer-2")
+                        .header("Authorization",
+                                "Bearer " + tokenFor("developer@example.com", "DEVELOPER")))
+                .andExpect(status().isForbidden());
+    }
+
 }
