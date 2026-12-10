@@ -1,0 +1,288 @@
+package com.devtrack.service;
+
+import com.devtrack.dto.TaskRequestDto;
+import com.devtrack.dto.TaskResponseDto;
+import com.devtrack.dto.TaskUpdateRequestDto;
+import com.devtrack.entity.Project;
+import com.devtrack.entity.Task;
+import com.devtrack.entity.User;
+import com.devtrack.enums.TaskPriority;
+import com.devtrack.enums.TaskStatus;
+import com.devtrack.enums.UserRole;
+import com.devtrack.exception.ResourceNotFoundException;
+import com.devtrack.repository.ProjectRepository;
+import com.devtrack.repository.TaskRepository;
+import com.devtrack.repository.UserRepository;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
+
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+
+@ExtendWith(MockitoExtension.class)
+class TaskServiceTest {
+
+    @Mock
+    private TaskRepository taskRepository;
+
+    @Mock
+    private ProjectRepository projectRepository;
+
+    @Mock
+    private UserRepository userRepository;
+
+    @Mock
+    private ProjectService projectService;
+
+    @InjectMocks
+    private TaskService taskService;
+
+    @AfterEach
+    void clearSecurityContext() {
+        SecurityContextHolder.clearContext();
+    }
+
+    private void authenticateAs(User user) {
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken(user.getEmail(), "test-credentials"));
+        when(userRepository.findByEmail(user.getEmail())).thenReturn(user);
+    }
+
+    private User user(String id, String email, UserRole role) {
+        User user = new User();
+        user.setId(id);
+        user.setName(role.name());
+        user.setEmail(email);
+        user.setRole(role);
+        return user;
+    }
+
+    private Project project(User owner) {
+        Project project = new Project();
+        project.setId("project-1");
+        project.setName("DevTrack");
+        project.setOwner(owner);
+        return project;
+    }
+
+    private Task task(Project project, User assignee) {
+        Task task = new Task();
+        task.setId("task-1");
+        task.setTitle("Implement JWT");
+        task.setDescription("Add token authentication");
+        task.setStatus(TaskStatus.TODO);
+        task.setPriority(TaskPriority.HIGH);
+        task.setProject(project);
+        task.setAssignedUser(assignee);
+        return task;
+    }
+
+    @Test
+    void createsTaskWithDefaultPriorityAndProjectDetails() {
+        User manager = user("manager-1", "manager@example.com", UserRole.MANAGER);
+        Project project = project(manager);
+        authenticateAs(manager);
+        when(projectRepository.findById("project-1")).thenReturn(Optional.of(project));
+        when(taskRepository.save(any(Task.class))).thenAnswer(invocation -> {
+            Task saved = invocation.getArgument(0);
+            saved.setId("task-1");
+            return saved;
+        });
+
+        TaskResponseDto response = taskService.createTask(
+                "project-1",
+                new TaskRequestDto("Implement JWT", "Add token authentication",
+                        null, LocalDate.of(2027, 1, 15), null));
+
+        assertEquals("task-1", response.getId());
+        assertEquals("Implement JWT", response.getTitle());
+        assertEquals(TaskPriority.MEDIUM, response.getPriority());
+        assertEquals(LocalDate.of(2027, 1, 15), response.getDueDate());
+        assertEquals("project-1", response.getProjectId());
+        assertEquals("DevTrack", response.getProjectName());
+        assertNull(response.getAssignedUserId());
+        verify(projectService).checkProjectAccess(project, manager);
+    }
+
+    @Test
+    void createsTaskWithRequestedPriorityAndDeveloperAssignment() {
+        User manager = user("manager-1", "manager@example.com", UserRole.MANAGER);
+        User developer = user("developer-1", "developer@example.com", UserRole.DEVELOPER);
+        Project project = project(manager);
+        authenticateAs(manager);
+        when(projectRepository.findById("project-1")).thenReturn(Optional.of(project));
+        when(userRepository.findById("developer-1")).thenReturn(Optional.of(developer));
+        when(taskRepository.save(any(Task.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        TaskResponseDto response = taskService.createTask(
+                "project-1",
+                new TaskRequestDto("Build API", "Create endpoints", TaskPriority.HIGH, null, "developer-1"));
+
+        assertEquals(TaskPriority.HIGH, response.getPriority());
+        assertEquals("developer-1", response.getAssignedUserId());
+        assertEquals("DEVELOPER", response.getAssignedUserName());
+    }
+
+    @Test
+    void throwsWhenProjectDoesNotExist() {
+        User manager = user("manager-1", "manager@example.com", UserRole.MANAGER);
+        authenticateAs(manager);
+        when(projectRepository.findById("missing")).thenReturn(Optional.empty());
+
+        assertThrows(ResourceNotFoundException.class,
+                () -> taskService.createTask("missing",
+                        new TaskRequestDto("Task", null, null, null, null)));
+        verifyNoInteractions(taskRepository);
+    }
+
+    @Test
+    void rejectsAssignmentToNonDeveloperWhenCreatingTask() {
+        User manager = user("manager-1", "manager@example.com", UserRole.MANAGER);
+        User anotherManager = user("manager-2", "other@example.com", UserRole.MANAGER);
+        Project project = project(manager);
+        authenticateAs(manager);
+        when(projectRepository.findById("project-1")).thenReturn(Optional.of(project));
+        when(userRepository.findById("manager-2")).thenReturn(Optional.of(anotherManager));
+
+        assertThrows(IllegalArgumentException.class,
+                () -> taskService.createTask("project-1",
+                        new TaskRequestDto("Task", null, null, null, "manager-2")));
+        verify(taskRepository, never()).save(any(Task.class));
+    }
+
+    @Test
+    void updatesTaskWhenCurrentDeveloperIsAssignedToIt() {
+        User developer = user("developer-1", "developer@example.com", UserRole.DEVELOPER);
+        User manager = user("manager-1", "manager@example.com", UserRole.MANAGER);
+        Project project = project(manager);
+        Task task = task(project, developer);
+        authenticateAs(developer);
+        when(taskRepository.findById("task-1")).thenReturn(Optional.of(task));
+        when(taskRepository.save(any(Task.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        TaskResponseDto response = taskService.updateTask(
+                "task-1",
+                new TaskUpdateRequestDto("JWT completed", "Token flow finished",
+                        TaskStatus.DONE, TaskPriority.LOW, LocalDate.of(2027, 2, 1)));
+
+        assertEquals("JWT completed", response.getTitle());
+        assertEquals("Token flow finished", response.getDescription());
+        assertEquals(TaskStatus.DONE, response.getStatus());
+        assertEquals(TaskPriority.LOW, response.getPriority());
+        assertEquals(LocalDate.of(2027, 2, 1), response.getDueDate());
+    }
+
+    @Test
+    void deniesDeveloperUpdatingTaskAssignedToAnotherDeveloper() {
+        User developer = user("developer-1", "developer@example.com", UserRole.DEVELOPER);
+        User otherDeveloper = user("developer-2", "other@example.com", UserRole.DEVELOPER);
+        User manager = user("manager-1", "manager@example.com", UserRole.MANAGER);
+        Task task = task(project(manager), otherDeveloper);
+        authenticateAs(developer);
+        when(taskRepository.findById("task-1")).thenReturn(Optional.of(task));
+
+        assertThrows(AccessDeniedException.class,
+                () -> taskService.updateTask("task-1",
+                        new TaskUpdateRequestDto("Changed", null, TaskStatus.DONE, null, null)));
+        verify(taskRepository, never()).save(any(Task.class));
+    }
+
+    @Test
+    void throwsWhenUpdatingTaskThatDoesNotExist() {
+        User admin = user("admin-1", "admin@example.com", UserRole.ADMIN);
+        authenticateAs(admin);
+        when(taskRepository.findById("missing")).thenReturn(Optional.empty());
+
+        assertThrows(ResourceNotFoundException.class,
+                () -> taskService.updateTask("missing",
+                        new TaskUpdateRequestDto("Changed", null, null, null, null)));
+    }
+
+    @Test
+    void assignsTaskToDeveloperForAuthorizedManager() {
+        User manager = user("manager-1", "manager@example.com", UserRole.MANAGER);
+        User developer = user("developer-1", "developer@example.com", UserRole.DEVELOPER);
+        Project project = project(manager);
+        Task task = task(project, null);
+        authenticateAs(manager);
+        when(taskRepository.findById("task-1")).thenReturn(Optional.of(task));
+        when(userRepository.findById("developer-1")).thenReturn(Optional.of(developer));
+        when(taskRepository.save(any(Task.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        TaskResponseDto response = taskService.assignTask("task-1", "developer-1");
+
+        assertEquals("developer-1", response.getAssignedUserId());
+        assertEquals("DEVELOPER", response.getAssignedUserName());
+        verify(projectService).checkProjectAccess(project, manager);
+    }
+
+    @Test
+    void rejectsAssigningTaskToUserWhoIsNotDeveloper() {
+        User manager = user("manager-1", "manager@example.com", UserRole.MANAGER);
+        User admin = user("admin-1", "admin@example.com", UserRole.ADMIN);
+        Task task = task(project(manager), null);
+        authenticateAs(admin);
+        when(taskRepository.findById("task-1")).thenReturn(Optional.of(task));
+        when(userRepository.findById("admin-1")).thenReturn(Optional.of(admin));
+
+        assertThrows(IllegalArgumentException.class,
+                () -> taskService.assignTask("task-1", "admin-1"));
+        verify(taskRepository, never()).save(any(Task.class));
+    }
+
+    @Test
+    void returnsTasksUsingQueryForCurrentRole() {
+        User admin = user("admin-1", "admin@example.com", UserRole.ADMIN);
+        User manager = user("manager-1", "manager@example.com", UserRole.MANAGER);
+        User developer = user("developer-1", "developer@example.com", UserRole.DEVELOPER);
+
+        authenticateAs(admin);
+        when(taskRepository.findAll()).thenReturn(List.of());
+        assertTrue(taskService.getMyTasks().isEmpty());
+
+        SecurityContextHolder.clearContext();
+        authenticateAs(manager);
+        when(taskRepository.findByProject_Owner_Id("manager-1")).thenReturn(List.of());
+        assertTrue(taskService.getMyTasks().isEmpty());
+
+        SecurityContextHolder.clearContext();
+        authenticateAs(developer);
+        when(taskRepository.findByAssignedUser_Id("developer-1")).thenReturn(List.of());
+        assertTrue(taskService.getMyTasks().isEmpty());
+
+        verify(taskRepository).findAll();
+        verify(taskRepository).findByProject_Owner_Id("manager-1");
+        verify(taskRepository).findByAssignedUser_Id("developer-1");
+    }
+
+    @Test
+    void mapsAssignedUserAndProjectFieldsInTaskList() {
+        User manager = user("manager-1", "manager@example.com", UserRole.MANAGER);
+        User developer = user("developer-1", "developer@example.com", UserRole.DEVELOPER);
+        Project project = project(manager);
+        Task task = task(project, developer);
+        authenticateAs(developer);
+        when(taskRepository.findByAssignedUser_Id("developer-1")).thenReturn(List.of(task));
+
+        List<TaskResponseDto> response = taskService.getMyTasks();
+
+        assertEquals(1, response.size());
+        assertEquals("project-1", response.get(0).getProjectId());
+        assertEquals("DevTrack", response.get(0).getProjectName());
+        assertEquals("developer-1", response.get(0).getAssignedUserId());
+        assertEquals("DEVELOPER", response.get(0).getAssignedUserName());
+    }
+}
