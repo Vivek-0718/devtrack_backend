@@ -125,11 +125,12 @@ class ProjectServiceTest {
 
     @Test
     void rejectsNonDeveloperEvenWhenTheyAreProjectMember() {
-        when(projectMemberRepository.existsByProject_IdAndUser_Id("project-1", "manager-1"))
-                .thenReturn(true);
+        User nonDeveloper = new User();
+        nonDeveloper.setRole(UserRole.MANAGER);
 
-        assertThrows(IllegalArgumentException.class, () ->
-                projectService.checkDeveloperMembership(project, manager)
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> projectService.checkDeveloperMembership(project, nonDeveloper)
         );
     }
 

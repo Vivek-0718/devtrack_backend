@@ -88,7 +88,7 @@ public class ProjectService {
             Project project,
             User developer) {
 
-        if (developer.getRole().equals(UserRole.DEVELOPER)) {
+        if (!developer.getRole().equals(UserRole.DEVELOPER)) {
             throw new IllegalArgumentException(
                     "Only developers can be assigned tasks"
             );
