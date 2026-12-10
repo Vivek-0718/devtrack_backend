@@ -134,6 +134,10 @@ class TaskServiceTest {
         assertEquals(TaskPriority.HIGH, response.getPriority());
         assertEquals("developer-1", response.getAssignedUserId());
         assertEquals("DEVELOPER", response.getAssignedUserName());
+        verify(projectService).checkDeveloperMembership(
+                project,
+                developer
+        );
     }
 
     @Test
@@ -227,6 +231,10 @@ class TaskServiceTest {
         assertEquals("developer-1", response.getAssignedUserId());
         assertEquals("DEVELOPER", response.getAssignedUserName());
         verify(projectService).checkProjectAccess(project, manager);
+        verify(projectService).checkDeveloperMembership(
+                project,
+                developer
+        );
     }
 
     @Test
@@ -284,5 +292,93 @@ class TaskServiceTest {
         assertEquals("DevTrack", response.get(0).getProjectName());
         assertEquals("developer-1", response.get(0).getAssignedUserId());
         assertEquals("DEVELOPER", response.get(0).getAssignedUserName());
+    }
+
+    @Test
+    void rejectsTaskCreationWhenDeveloperIsNotProjectMember() {
+
+        User manager = user(
+                "manager-1",
+                "manager@example.com",
+                UserRole.MANAGER
+        );
+
+        User developer = user(
+                "developer-1",
+                "developer@example.com",
+                UserRole.DEVELOPER
+        );
+
+        Project project = project(manager);
+
+        authenticateAs(manager);
+
+        when(projectRepository.findById("project-1"))
+                .thenReturn(Optional.of(project));
+
+        when(userRepository.findById("developer-1"))
+                .thenReturn(Optional.of(developer));
+
+        doThrow(new AccessDeniedException(
+                "Developer is not a member of this project"
+        )).when(projectService)
+                .checkDeveloperMembership(project, developer);
+
+        assertThrows(
+                AccessDeniedException.class,
+                () -> taskService.createTask(
+                        "project-1",
+                        new TaskRequestDto(
+                                "Implement JWT",
+                                "Add token authentication",
+                                TaskPriority.HIGH,
+                                null,
+                                "developer-1"
+                        )
+                )
+        );
+
+        verify(taskRepository, never())
+                .save(any(Task.class));
+    }
+
+    @Test
+    void rejectsReassignmentToDeveloperWhoIsNotProjectMember() {
+
+        User manager = user(
+                "manager-1",
+                "manager@example.com",
+                UserRole.MANAGER
+        );
+
+        User developer = user(
+                "developer-1",
+                "developer@example.com",
+                UserRole.DEVELOPER
+        );
+
+        Project project = project(manager);
+        Task task = task(project, null);
+
+        authenticateAs(manager);
+
+        when(taskRepository.findById("task-1"))
+                .thenReturn(Optional.of(task));
+
+        when(userRepository.findById("developer-1"))
+                .thenReturn(Optional.of(developer));
+
+        doThrow(new AccessDeniedException(
+                "Developer is not a member of this project"
+        )).when(projectService)
+                .checkDeveloperMembership(project, developer);
+
+        assertThrows(
+                AccessDeniedException.class,
+                () -> taskService.assignTask("task-1", "developer-1")
+        );
+
+        verify(taskRepository, never())
+                .save(any(Task.class));
     }
 }

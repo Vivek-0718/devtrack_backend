@@ -77,11 +77,10 @@ public class TaskService {
                     .orElseThrow(() ->
                             new ResourceNotFoundException("User not found"));
 
-            if (developer.getRole() != UserRole.DEVELOPER) {
-                throw new IllegalArgumentException(
-                        "Tasks can only be assigned to developers"
-                );
-            }
+            projectService.checkDeveloperMembership(
+                    project,
+                    developer
+            );
 
             task.setAssignedUser(developer);
         }
@@ -156,11 +155,10 @@ public class TaskService {
                 .orElseThrow(() ->
                         new ResourceNotFoundException("User not found"));
 
-        if (developer.getRole() != UserRole.DEVELOPER) {
-            throw new IllegalArgumentException(
-                    "Only developers can be assigned tasks"
-            );
-        }
+        projectService.checkDeveloperMembership(
+                task.getProject(),
+                developer
+        );
 
         // Verify developer is a member of the task's project.
         task.setAssignedUser(developer);
