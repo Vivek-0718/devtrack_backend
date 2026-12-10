@@ -93,4 +93,64 @@ class ProjectServiceTest {
                 projectService.checkProjectManagementAccess(project, anotherManager)
         );
     }
+
+    @Test
+    void developerCanAccessProjectWhenTheyAreMember() {
+        when(projectMemberRepository.existsByProject_IdAndUser_Id("project-1", "developer-1"))
+                .thenReturn(true);
+
+        assertDoesNotThrow(() ->
+                projectService.checkProjectAccess(project, developer)
+        );
+    }
+
+    @Test
+    void developerCannotAccessProjectWhenTheyAreNotMember() {
+        when(projectMemberRepository.existsByProject_IdAndUser_Id("project-1", "developer-1"))
+                .thenReturn(false);
+
+        assertThrows(AccessDeniedException.class, () ->
+                projectService.checkProjectAccess(project, developer)
+        );
+    }
+
+    @Test
+    void developerCanBeAssignedWhenTheyAreProjectMember() {
+        when(projectMemberRepository.existsByProject_IdAndUser_Id("project-1", "developer-1"))
+                .thenReturn(true);
+
+        assertDoesNotThrow(() ->
+                projectService.checkDeveloperMembership(project, developer)
+        );
+    }
+
+    @Test
+    void rejectsNonDeveloperEvenWhenTheyAreProjectMember() {
+        when(projectMemberRepository.existsByProject_IdAndUser_Id("project-1", "manager-1"))
+                .thenReturn(true);
+
+        assertThrows(IllegalArgumentException.class, () ->
+                projectService.checkDeveloperMembership(project, manager)
+        );
+    }
+
+    @Test
+    void rejectsDeveloperWhoIsNotProjectMember() {
+        when(projectMemberRepository.existsByProject_IdAndUser_Id("project-1", "developer-1"))
+                .thenReturn(false);
+
+        assertThrows(AccessDeniedException.class, () ->
+                projectService.checkDeveloperMembership(project, developer)
+        );
+    }
+
+    @Test
+    void reportsWhetherUserIsProjectMember() {
+        when(projectMemberRepository.existsByProject_IdAndUser_Id("project-1", "developer-1"))
+                .thenReturn(true);
+
+        assertTrue(projectService.isProjectMember(project, developer));
+        verify(projectMemberRepository).existsByProject_IdAndUser_Id("project-1", "developer-1");
+    }
+
 }
