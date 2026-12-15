@@ -1,6 +1,7 @@
 package com.devtrack.dto;
 
 import com.devtrack.enums.TaskPriority;
+import com.fasterxml.jackson.annotation.JsonFormat;
 import jakarta.validation.constraints.NotBlank;
 
 import java.time.LocalDate;
@@ -12,7 +13,7 @@ public class TaskRequestDto {
     private String description;
 
     private TaskPriority priority;
-
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "dd-MM-yy")
     private LocalDate dueDate;
 
     private String assignedUserId;

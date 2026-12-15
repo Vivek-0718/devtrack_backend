@@ -3,8 +3,8 @@ package com.devtrack.enums;
 public enum TaskStatus {
 
     TODO("To Do"),
-    IN_PROGRESS("Project Manager"),
-    IN_REVIEW("Software Developer"),
+    IN_PROGRESS("In Progress"),
+    IN_REVIEW("In Review"),
     DONE("Done");
 
     private final String displayName;

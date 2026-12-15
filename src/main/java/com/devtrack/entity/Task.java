@@ -43,10 +43,14 @@ public class Task {
     @JoinColumn(name = "assigned_user_id")
     private User assignedUser;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "created_by", nullable = false)
+    private User createdBy;
+
     public Task() {
     }
 
-    public Task(String id, String title, String description, TaskStatus status, TaskPriority priority, LocalDate dueDate, LocalDateTime createdAt, LocalDateTime updatedAt, Project project, User assignedUser) {
+    public Task(String id, String title, String description, TaskStatus status, TaskPriority priority, LocalDate dueDate, LocalDateTime createdAt, LocalDateTime updatedAt, Project project, User assignedUser, User createdBy) {
         this.id = id;
         this.title = title;
         this.description = description;
@@ -57,6 +61,15 @@ public class Task {
         this.updatedAt = updatedAt;
         this.project = project;
         this.assignedUser = assignedUser;
+        this.createdBy = createdBy;
+    }
+
+    public User getCreatedBy() {
+        return createdBy;
+    }
+
+    public void setCreatedBy(User createdBy) {
+        this.createdBy = createdBy;
     }
 
     @PrePersist
