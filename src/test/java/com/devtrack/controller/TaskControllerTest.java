@@ -64,7 +64,7 @@ class TaskControllerTest {
         mvc.perform(post("/api/projects/project-1/tasks")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"title":"Implement JWT","description":"Token authentication","priority":"HIGH","dueDate":"2027-01-15","assignedUserId":"developer-1"}
+                                {"title":"Implement JWT","description":"Token authentication","priority":"HIGH","dueDate":"15-01-2027","assignedUserId":"developer-1"}
                                 """))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").value("task-1"))
@@ -108,7 +108,7 @@ class TaskControllerTest {
         mvc.perform(put("/api/tasks/task-1")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"title":"Implement JWT","description":"Token authentication","status":"IN_PROGRESS","priority":"HIGH","dueDate":"2027-01-15"}
+                                {"title":"Implement JWT","description":"Token authentication","status":"IN_PROGRESS","priority":"HIGH","dueDate":"15-01-2027"}
                                 """))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("IN_PROGRESS"))
