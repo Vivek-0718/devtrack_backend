@@ -9,7 +9,7 @@ import com.devtrack.entity.ProjectMember;
 import com.devtrack.entity.User;
 import com.devtrack.enums.ProjectStatus;
 import com.devtrack.enums.UserRole;
-import com.devtrack.exception.AccessDeniedException;
+import org.springframework.security.access.AccessDeniedException;
 import com.devtrack.exception.DateMismatchException;
 import com.devtrack.exception.ResourceNotFoundException;
 import com.devtrack.mapper.ProjectMapper;
