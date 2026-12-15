@@ -1,6 +1,5 @@
 package com.devtrack.dto;
 
-import com.devtrack.exception.DateMismatchException;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import jakarta.validation.constraints.NotBlank;
 
@@ -23,11 +22,7 @@ public class ProjectRequestDto {
         this.name = name;
         this.description = description;
         this.startDate = startDate;
-        if (endDate == null || !this.startDate.isAfter(endDate)) {
-            this.endDate = endDate;
-        } else {
-            throw new DateMismatchException("endDate should be after startDate");
-        }
+        this.endDate = endDate;
     }
 
     public String getName() {

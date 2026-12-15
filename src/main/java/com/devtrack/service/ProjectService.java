@@ -8,6 +8,7 @@ import com.devtrack.entity.Project;
 import com.devtrack.entity.User;
 import com.devtrack.enums.UserRole;
 import com.devtrack.exception.AccessDeniedException;
+import com.devtrack.exception.DateMismatchException;
 import com.devtrack.exception.ResourceNotFoundException;
 import com.devtrack.mapper.ProjectMapper;
 import com.devtrack.repository.ProjectMemberRepository;
@@ -181,7 +182,7 @@ public class ProjectService {
                 && endDate != null
                 && endDate.isBefore(startDate)) {
 
-            throw new IllegalArgumentException(
+            throw new DateMismatchException(
                     "End date cannot be before start date");
         }
     }
