@@ -64,4 +64,12 @@ public class GlobalExceptionHandler {
     public Map<String, String> handleResponseNotFound(ResourceNotFoundException exception) {
         return Map.of("error", exception.getMessage());
     }
+
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    @ExceptionHandler(IllegalArgumentException.class)
+    public Map<String, String> handleIllegalArgument(
+            IllegalArgumentException exception
+    ) {
+        return Map.of("error", exception.getMessage());
+    }
 }
