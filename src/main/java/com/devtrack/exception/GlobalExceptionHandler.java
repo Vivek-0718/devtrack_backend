@@ -47,7 +47,7 @@ public class GlobalExceptionHandler {
         );
     }
 
-    @ResponseStatus(HttpStatus.UNAUTHORIZED)
+    @ResponseStatus(HttpStatus.FORBIDDEN)
     @ExceptionHandler(AccessDeniedException.class)
     public Map<String, String> handleAccessDeniedException(AccessDeniedException exception) {
         return Map.of("error", exception.getMessage());

@@ -46,7 +46,9 @@ class ProjectControllerCoverageTest {
 
         mvc.perform(put("/api/project/p-1")
                         .contentType("application/json")
-                        .content("""{"name":"Updated","description":"Updated description","projectStatus":"ACTIVE"}"""))
+                        .content("""
+                                {"name":"Updated","description":"Updated description","projectStatus":"ACTIVE"}
+                                """))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("Updated"));
         verify(service).updateProjectById(eq("p-1"), any());
