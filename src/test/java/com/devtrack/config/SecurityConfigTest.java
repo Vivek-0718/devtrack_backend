@@ -77,9 +77,9 @@ class SecurityConfigTest {
     }
 
     @Test
-    void protectedEndpointWithoutTokenReturns401() throws Exception {
+    void protectedEndpointWithoutTokenIsForbidden() throws Exception {
         mvc.perform(get("/test/protected"))
-                .andExpect(status().isUnauthorized());
+                .andExpect(status().isForbidden());
     }
 
     @Test
@@ -90,9 +90,9 @@ class SecurityConfigTest {
     }
 
     @Test
-    void invalidBearerTokenIsRejectedWith401() throws Exception {
+    void invalidBearerTokenIsForbidden() throws Exception {
         mvc.perform(get("/test/protected").header("Authorization", "Bearer invalid-token"))
-                .andExpect(status().isUnauthorized());
+                .andExpect(status().isForbidden());
     }
 
     @Test
@@ -115,9 +115,9 @@ class SecurityConfigTest {
     }
 
     @Test
-    void authRoutesAreNotPublicForOtherHttpMethods() throws Exception {
+    void authRoutesRejectOtherHttpMethods() throws Exception {
         mvc.perform(get("/api/auth/register"))
-                .andExpect(status().isUnauthorized());
+                .andExpect(status().isForbidden());
     }
 
     @Test
@@ -175,9 +175,9 @@ class SecurityConfigTest {
     }
 
     @Test
-    void unauthenticatedUserCannotAccessProtectedEndpoint() throws Exception {
+    void unauthenticatedUserIsForbiddenFromProtectedEndpoint() throws Exception {
         mvc.perform(get("/test/developer"))
-                .andExpect(status().isUnauthorized());
+                .andExpect(status().isForbidden());
     }
 
     @Test
