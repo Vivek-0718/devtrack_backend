@@ -11,6 +11,7 @@ import com.devtrack.repository.ProjectMemberRepository;
 import com.devtrack.repository.ProjectRepository;
 import com.devtrack.repository.UserRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -32,6 +33,7 @@ public class ProjectMemberService {
         this.userMapper = userMapper;
     }
 
+    @Transactional
     public void addMember(String projectId, String userId) {
 
         User currentUser = projectService.getCurrentUser();
@@ -68,6 +70,7 @@ public class ProjectMemberService {
         projectMemberRepository.save(member);
     }
 
+    @Transactional
     public void removeMember(String projectId, String userId) {
 
         // Get currently authenticated user.
@@ -105,6 +108,7 @@ public class ProjectMemberService {
         projectMemberRepository.delete(member);
     }
 
+    @Transactional(readOnly = true)
     public List<UserResponseDto> getProjectMembers(String projectId) {
 
         // Get authenticated user.

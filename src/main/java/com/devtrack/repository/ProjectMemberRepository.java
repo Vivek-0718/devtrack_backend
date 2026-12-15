@@ -25,10 +25,4 @@ public interface ProjectMemberRepository extends JpaRepository<ProjectMember,Str
             String projectId,
             String userId
     );
-
-    // Delete a membership using project and user IDs.
-    void deleteByProject_IdAndUser_Id(
-            String projectId,
-            String userId
-    );
 }

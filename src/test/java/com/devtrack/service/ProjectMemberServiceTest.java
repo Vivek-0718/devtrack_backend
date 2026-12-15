@@ -143,4 +143,32 @@ class ProjectMemberServiceTest {
                 () -> projectMemberService.addMember("project-1", "another-developer"));
         verifyNoInteractions(userRepository, projectMemberRepository);
     }
+
+    @Test
+    void removesDeveloperFromProject() {
+
+        User manager = user("manager-1", UserRole.MANAGER);
+        User developer = user("developer-1", UserRole.DEVELOPER);
+        Project project = project();
+
+        ProjectMember member = new ProjectMember();
+        member.setProject(project);
+        member.setUser(developer);
+
+        when(projectService.getCurrentUser()).thenReturn(manager);
+        when(projectRepository.findById("project-1"))
+                .thenReturn(Optional.of(project));
+        when(userRepository.findById("developer-1"))
+                .thenReturn(Optional.of(developer));
+        when(projectMemberRepository
+                .findByProject_IdAndUser_Id("project-1", "developer-1"))
+                .thenReturn(Optional.of(member));
+
+        projectMemberService.removeMember("project-1", "developer-1");
+
+        verify(projectService)
+                .checkProjectManagementAccess(project, manager);
+
+        verify(projectMemberRepository).delete(member);
+    }
 }
