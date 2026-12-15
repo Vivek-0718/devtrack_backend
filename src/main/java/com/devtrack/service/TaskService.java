@@ -116,7 +116,7 @@ public class TaskService {
         );
     }
 
-    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER', 'DEVELOPER')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
     public TaskResponseDto updateTask(
             String taskId,
             TaskUpdateRequestDto request) {
