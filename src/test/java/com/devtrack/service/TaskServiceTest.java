@@ -25,6 +25,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -87,6 +88,8 @@ class TaskServiceTest {
         task.setPriority(TaskPriority.HIGH);
         task.setProject(project);
         task.setAssignedUser(assignee);
+        task.setCreatedAt(LocalDateTime.of(2026, 12, 1, 9, 0));
+        task.setUpdatedAt(LocalDateTime.of(2026, 12, 1, 9, 0));
         return task;
     }
 
@@ -99,6 +102,7 @@ class TaskServiceTest {
         when(taskRepository.save(any(Task.class))).thenAnswer(invocation -> {
             Task saved = invocation.getArgument(0);
             saved.setId("task-1");
+            saved.onCreate(); // Simulate JPA @PrePersist in this unit test.
             return saved;
         });
 
@@ -111,6 +115,7 @@ class TaskServiceTest {
         assertEquals("Implement JWT", response.getTitle());
         assertEquals(TaskPriority.MEDIUM, response.getPriority());
         assertEquals(LocalDate.of(2027, 1, 15), response.getDueDate());
+        assertNotNull(response.getCreatedAt());
         assertEquals("project-1", response.getProjectId());
         assertEquals("DevTrack", response.getProjectName());
         assertNull(response.getAssignedUserId());
@@ -125,7 +130,11 @@ class TaskServiceTest {
         authenticateAs(manager);
         when(projectRepository.findById("project-1")).thenReturn(Optional.of(project));
         when(userRepository.findById("developer-1")).thenReturn(Optional.of(developer));
-        when(taskRepository.save(any(Task.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(taskRepository.save(any(Task.class))).thenAnswer(invocation -> {
+            Task saved = invocation.getArgument(0);
+            saved.onCreate(); // Simulate JPA @PrePersist in this unit test.
+            return saved;
+        });
 
         TaskResponseDto response = taskService.createTask(
                 "project-1",
@@ -134,6 +143,7 @@ class TaskServiceTest {
         assertEquals(TaskPriority.HIGH, response.getPriority());
         assertEquals("developer-1", response.getAssignedUserId());
         assertEquals("DEVELOPER", response.getAssignedUserName());
+        assertNotNull(response.getCreatedAt());
         verify(projectService).checkDeveloperMembership(
                 project,
                 developer
@@ -177,7 +187,12 @@ class TaskServiceTest {
         Task task = task(project, developer);
         authenticateAs(developer);
         when(taskRepository.findById("task-1")).thenReturn(Optional.of(task));
-        when(taskRepository.save(any(Task.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(userRepository.findById("developer-1")).thenReturn(Optional.of(developer));
+        when(taskRepository.save(any(Task.class))).thenAnswer(invocation -> {
+            Task saved = invocation.getArgument(0);
+            saved.onUpdate(); // Simulate JPA @PreUpdate in this unit test.
+            return saved;
+        });
 
         TaskResponseDto response = taskService.updateTask(
                 "task-1",
