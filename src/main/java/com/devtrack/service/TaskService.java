@@ -8,6 +8,7 @@ import com.devtrack.entity.Task;
 import com.devtrack.entity.User;
 import com.devtrack.enums.TaskPriority;
 import com.devtrack.enums.UserRole;
+import com.devtrack.exception.DateMismatchException;
 import com.devtrack.exception.ResourceNotFoundException;
 import com.devtrack.repository.ProjectRepository;
 import com.devtrack.repository.TaskRepository;
@@ -18,6 +19,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDate;
 import java.util.List;
 
 @Service
@@ -39,8 +41,7 @@ public class TaskService {
 
         String email = SecurityContextHolder
                 .getContext()
-                .getAuthentication()
-                .getName();
+                .getAuthentication().getName();
 
         return userRepository.findByEmail(email);
     }
@@ -55,7 +56,6 @@ public class TaskService {
         Project project = projectRepository.findById(projectId)
                 .orElseThrow(() ->
                         new ResourceNotFoundException("Project not found"));
-
         projectService.checkProjectAccess(project, currentUser);
 
         Task task = new Task();
@@ -87,6 +87,7 @@ public class TaskService {
         }
 
         Task savedTask = taskRepository.save(task);
+        validateDateRange(task.getCreatedAt().toLocalDate(), request.getDueDate());
 
         return mapToResponse(savedTask);
     }
@@ -134,7 +135,23 @@ public class TaskService {
         task.setPriority(request.getPriority());
         task.setDueDate(request.getDueDate());
 
+        if (request.getAssignedUserId() != null) {
+
+            User developer = userRepository
+                    .findById(request.getAssignedUserId())
+                    .orElseThrow(() ->
+                            new ResourceNotFoundException("User not found"));
+
+            projectService.checkDeveloperMembership(
+                    task.getProject(),
+                    developer
+            );
+
+            task.setAssignedUser(developer);
+        }
+
         Task updatedTask = taskRepository.save(task);
+        validateDateRange(task.getCreatedAt().toLocalDate(), request.getDueDate());
 
         return mapToResponse(updatedTask);
     }
@@ -222,6 +239,30 @@ public class TaskService {
                     task.getAssignedUser().getName());
         }
 
+        if (task.getCreatedBy() != null) {
+
+            response.setCreatedById(
+                    task.getCreatedBy().getId()
+            );
+
+            response.setCreatedByName(
+                    task.getCreatedBy().getName()
+            );
+        }
+
         return response;
+    }
+
+    private void validateDateRange(
+            LocalDate createdDate,
+            LocalDate dueDate) {
+
+        if (createdDate != null
+                && dueDate != null
+                && dueDate.isBefore(createdDate)) {
+
+            throw new DateMismatchException(
+                    "Due date cannot be before created date");
+        }
     }
 }

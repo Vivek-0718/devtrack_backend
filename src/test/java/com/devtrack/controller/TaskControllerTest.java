@@ -39,9 +39,22 @@ class TaskControllerTest {
     }
 
     private TaskResponseDto response() {
-        return new TaskResponseDto("task-1", "Implement JWT", "Token authentication",
-                TaskStatus.IN_PROGRESS, TaskPriority.HIGH, LocalDate.of(2027, 1, 15),
-                null, null, "project-1", "DevTrack", "developer-1", "DEVELOPER");
+        return new TaskResponseDto(
+                "task-1",
+                "Implement JWT",
+                "Token authentication",
+                TaskStatus.IN_PROGRESS,
+                TaskPriority.HIGH,
+                LocalDate.of(2027, 1, 15),
+                null,
+                null,
+                "project-1",
+                "DevTrack",
+                "developer-1",
+                "DEVELOPER",
+                "manager-1",
+                "Manager"
+        );
     }
 
     @Test

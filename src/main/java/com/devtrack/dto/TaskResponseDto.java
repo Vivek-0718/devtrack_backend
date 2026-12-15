@@ -23,9 +23,13 @@ public class TaskResponseDto {
 
     private String assignedUserId;
     private String assignedUserName;
+    private String createdById;
+    private String createdByName;
 
+    public TaskResponseDto() {
+    }
 
-    public TaskResponseDto(String id, String title, String description, TaskStatus status, TaskPriority priority, LocalDate dueDate, LocalDateTime createdAt, LocalDateTime updatedAt, String projectId, String projectName, String assignedUserId, String assignedUserName) {
+    public TaskResponseDto(String id, String title, String description, TaskStatus status, TaskPriority priority, LocalDate dueDate, LocalDateTime createdAt, LocalDateTime updatedAt, String projectId, String projectName, String assignedUserId, String assignedUserName, String createdById, String createdByName) {
         this.id = id;
         this.title = title;
         this.description = description;
@@ -38,9 +42,25 @@ public class TaskResponseDto {
         this.projectName = projectName;
         this.assignedUserId = assignedUserId;
         this.assignedUserName = assignedUserName;
+        this.createdById = createdById;
+        this.createdByName = createdByName;
     }
 
-    public TaskResponseDto() {
+
+    public String getCreatedById() {
+        return createdById;
+    }
+
+    public void setCreatedById(String createdById) {
+        this.createdById = createdById;
+    }
+
+    public String getCreatedByName() {
+        return createdByName;
+    }
+
+    public void setCreatedByName(String createdByName) {
+        this.createdByName = createdByName;
     }
 
     public String getId() {

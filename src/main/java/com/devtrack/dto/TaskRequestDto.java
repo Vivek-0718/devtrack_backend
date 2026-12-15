@@ -13,7 +13,7 @@ public class TaskRequestDto {
     private String description;
 
     private TaskPriority priority;
-    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "dd-MM-yy")
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "dd-MM-yyyy")
     private LocalDate dueDate;
 
     private String assignedUserId;

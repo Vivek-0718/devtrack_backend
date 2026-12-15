@@ -182,7 +182,7 @@ class TaskServiceTest {
         TaskResponseDto response = taskService.updateTask(
                 "task-1",
                 new TaskUpdateRequestDto("JWT completed", "Token flow finished",
-                        TaskStatus.DONE, TaskPriority.LOW, LocalDate.of(2027, 2, 1)));
+                        TaskStatus.DONE, TaskPriority.LOW, LocalDate.of(2027, 2, 1), "developer-1"));
 
         assertEquals("JWT completed", response.getTitle());
         assertEquals("Token flow finished", response.getDescription());
@@ -202,7 +202,7 @@ class TaskServiceTest {
 
         assertThrows(AccessDeniedException.class,
                 () -> taskService.updateTask("task-1",
-                        new TaskUpdateRequestDto("Changed", null, TaskStatus.DONE, null, null)));
+                        new TaskUpdateRequestDto("Changed", null, TaskStatus.DONE, null, null, "developer-2")));
         verify(taskRepository, never()).save(any(Task.class));
     }
 
@@ -214,7 +214,7 @@ class TaskServiceTest {
 
         assertThrows(ResourceNotFoundException.class,
                 () -> taskService.updateTask("missing",
-                        new TaskUpdateRequestDto("Changed", null, null, null, null)));
+                        new TaskUpdateRequestDto("Changed", null, null, null, null,null)));
     }
 
     @Test
