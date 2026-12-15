@@ -53,4 +53,22 @@ public class TaskController {
         return ResponseEntity.ok(
                 taskService.assignTask(taskId, userId));
     }
+
+    @GetMapping("/tasks/{taskId}")
+    public ResponseEntity<TaskResponseDto> getTaskById(
+            @PathVariable String taskId) {
+
+        return ResponseEntity.ok(
+                taskService.getTaskById(taskId)
+        );
+    }
+
+    @DeleteMapping("/tasks/{taskId}")
+    public ResponseEntity<Void> deleteTask(
+            @PathVariable String taskId) {
+
+        taskService.deleteTask(taskId);
+
+        return ResponseEntity.noContent().build();
+    }
 }

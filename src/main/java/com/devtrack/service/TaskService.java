@@ -215,6 +215,36 @@ public class TaskService {
                 .toList();
     }
 
+    public TaskResponseDto getTaskById(String taskId) {
+
+        User currentUser = getCurrentUser();
+
+        Task task = taskRepository.findById(taskId)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException("Task not found"));
+
+        checkTaskAccess(task, currentUser);
+
+        return mapToResponse(task);
+    }
+
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
+    public void deleteTask(String taskId) {
+
+        User currentUser = getCurrentUser();
+
+        Task task = taskRepository.findById(taskId)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException("Task not found"));
+
+        projectService.checkProjectAccess(
+                task.getProject(),
+                currentUser
+        );
+
+        taskRepository.delete(task);
+    }
+
     private TaskResponseDto mapToResponse(Task task) {
 
         TaskResponseDto response = new TaskResponseDto();
