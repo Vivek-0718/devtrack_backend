@@ -9,7 +9,7 @@ import com.devtrack.entity.ProjectMember;
 import com.devtrack.entity.User;
 import com.devtrack.enums.ProjectStatus;
 import com.devtrack.enums.UserRole;
-import org.springframework.security.access.AccessDeniedException;
+import com.devtrack.exception.AccessDeniedException;
 import com.devtrack.exception.DateMismatchException;
 import com.devtrack.exception.ResourceNotFoundException;
 import com.devtrack.mapper.ProjectMapper;
@@ -151,7 +151,8 @@ class ProjectServiceCoverageTest {
 
     @Test
     void updateProjectRejectsInvalidDateRangeBeforeLoadingProject() {
-        authenticate(manager);
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken(manager.getEmail(), "credentials"));
         ProjectUpdateRequestDto update = new ProjectUpdateRequestDto("Updated", null,
                 LocalDate.of(2026, 4, 1), LocalDate.of(2026, 3, 1), ProjectStatus.ACTIVE);
 
