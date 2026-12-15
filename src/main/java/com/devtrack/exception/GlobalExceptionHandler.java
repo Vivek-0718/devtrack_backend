@@ -1,6 +1,8 @@
 package com.devtrack.exception;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -13,6 +15,7 @@ import java.util.Map;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public Map<String, String> validateRequest(MethodArgumentNotValidException exception) {
@@ -29,7 +32,7 @@ public class GlobalExceptionHandler {
 
     @ResponseStatus(HttpStatus.UNAUTHORIZED)
     @ExceptionHandler(UsernameNotFoundException.class)
-    public Map<String,String> handleUsernameNotFound(UsernameNotFoundException exception){
+    public Map<String, String> handleUsernameNotFound(UsernameNotFoundException exception) {
         return Map.of("email", exception.getMessage());
     }
 
@@ -42,5 +45,23 @@ public class GlobalExceptionHandler {
                 "error",
                 "Invalid email or password"
         );
+    }
+
+    @ResponseStatus(HttpStatus.UNAUTHORIZED)
+    @ExceptionHandler(AccessDeniedException.class)
+    public Map<String, String> handleAccessDeniedException(AccessDeniedException exception) {
+        return Map.of("error", exception.getMessage());
+    }
+
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    @ExceptionHandler(DateMismatchException.class)
+    public Map<String, String> handleDateMismatch(DateMismatchException exception) {
+        return Map.of("error", exception.getMessage());
+    }
+
+    @ResponseStatus(HttpStatus.NOT_FOUND)
+    @ExceptionHandler(ResourceNotFoundException.class)
+    public Map<String, String> handleResponseNotFound(ResourceNotFoundException exception) {
+        return Map.of("error", exception.getMessage());
     }
 }

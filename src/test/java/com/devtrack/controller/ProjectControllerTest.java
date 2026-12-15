@@ -1,6 +1,7 @@
 package com.devtrack.controller;
 
 import com.devtrack.dto.ProjectResponseDto;
+import com.devtrack.enums.ProjectStatus;
 import com.devtrack.exception.GlobalExceptionHandler;
 import com.devtrack.service.ProjectService;
 import org.junit.jupiter.api.BeforeEach;
@@ -9,6 +10,9 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
@@ -37,7 +41,7 @@ class ProjectControllerTest {
     void createsProjectAndReturnsOwnerDetails() throws Exception {
         when(projectService.createProject(any())).thenReturn(
                 new ProjectResponseDto("project-1", "DevTrack", "Project tracker",
-                        "manager-1", "MANAGER"));
+                        "manager-1", "MANAGER", LocalDateTime.of(2026, 12, 10, 4, 15), LocalDate.of(22, 2, 23), LocalDate.of(27, 2, 23), ProjectStatus.ACTIVE));
 
         mvc.perform(post("/api/projects")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -71,7 +75,7 @@ class ProjectControllerTest {
     void getsProjectByIdAndReturnsProjectDetails() throws Exception {
         when(projectService.getProjectById("project-1")).thenReturn(
                 new ProjectResponseDto("project-1", "DevTrack", "Project tracker",
-                        "manager-1", "MANAGER"));
+                        "manager-1", "MANAGER", LocalDateTime.of(2026, 12, 10, 4, 15), LocalDate.of(23, 3, 16), LocalDate.of(27, 12, 16), ProjectStatus.ACTIVE));
 
         mvc.perform(get("/api/projects/project-1"))
                 .andExpect(status().isOk())

@@ -1,29 +1,37 @@
 package com.devtrack.service;
 
+import com.devtrack.dto.ProjectDeleteResponseDto;
 import com.devtrack.dto.ProjectRequestDto;
 import com.devtrack.dto.ProjectResponseDto;
+import com.devtrack.dto.ProjectUpdateRequestDto;
 import com.devtrack.entity.Project;
 import com.devtrack.entity.User;
 import com.devtrack.enums.UserRole;
+import com.devtrack.exception.AccessDeniedException;
 import com.devtrack.exception.ResourceNotFoundException;
+import com.devtrack.mapper.ProjectMapper;
 import com.devtrack.repository.ProjectMemberRepository;
 import com.devtrack.repository.ProjectRepository;
 import com.devtrack.repository.UserRepository;
-import org.springframework.security.access.AccessDeniedException;
+import jakarta.transaction.Transactional;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
+
+import java.util.List;
 
 @Service
 public class ProjectService {
     private final ProjectRepository projectRepository;
     private final UserRepository userRepository;
     private final ProjectMemberRepository projectMemberRepository;
+    private final ProjectMapper projectMapper;
 
-    public ProjectService(ProjectRepository projectRepository, UserRepository userRepository, ProjectMemberRepository projectMemberRepository) {
+    public ProjectService(ProjectRepository projectRepository, UserRepository userRepository, ProjectMemberRepository projectMemberRepository, ProjectMapper projectMapper) {
         this.projectRepository = projectRepository;
         this.userRepository = userRepository;
         this.projectMemberRepository = projectMemberRepository;
+        this.projectMapper = projectMapper;
     }
 
     public User getCurrentUser() {
@@ -35,25 +43,13 @@ public class ProjectService {
     }
 
     @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
-    public ProjectResponseDto createProject(ProjectRequestDto request){
+    public ProjectResponseDto createProject(ProjectRequestDto request) {
         User currentUser = getCurrentUser();
+        Project savedProject = projectRepository.save(projectMapper.toEntity(request, currentUser));
 
-        Project project = new Project();
-
-        project.setName(request.getName());
-        project.setDescription(request.getDescription());
-        project.setOwner(currentUser);
-
-        Project savedProject = projectRepository.save(project);
-
-        return new ProjectResponseDto(
-                savedProject.getId(),
-                savedProject.getName(),
-                savedProject.getDescription(),
-                savedProject.getOwner().getId(),
-                savedProject.getOwner().getName()
-        );
+        return projectMapper.toResponse(savedProject);
     }
+
     public void checkProjectAccess(Project project, User user) {
 
         // ADMIN can access every project.
@@ -77,6 +73,7 @@ public class ProjectService {
                 "You don't have permission to access this project"
         );
     }
+
     public boolean isProjectMember(Project project, User user) {
         return projectMemberRepository.existsByProject_IdAndUser_Id(
                 project.getId(),
@@ -112,13 +109,7 @@ public class ProjectService {
 
         checkProjectAccess(project, currentUser);
 
-        return new ProjectResponseDto(
-                project.getId(),
-                project.getName(),
-                project.getDescription(),
-                project.getOwner().getId(),
-                project.getOwner().getName()
-        );
+        return projectMapper.toResponse(project);
     }
 
     public void checkProjectManagementAccess(Project project, User user) {
@@ -137,5 +128,39 @@ public class ProjectService {
         throw new AccessDeniedException(
                 "You don't have permission to manage project members"
         );
+    }
+
+    @Transactional
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
+    public ProjectResponseDto updateProjectById(String projectId, ProjectUpdateRequestDto projectUpdateRequestDto) {
+        User currentUser = getCurrentUser();
+        Project project = projectRepository.findById(projectId).orElseThrow(() ->
+                new ResourceNotFoundException("Project not found")
+        );
+        checkProjectAccess(project, currentUser);
+
+        project.setName(projectUpdateRequestDto.getName());
+        project.setDescription(projectUpdateRequestDto.getDescription());
+        project.setStartDate(projectUpdateRequestDto.getStartDate());
+        project.setEndDate(projectUpdateRequestDto.getEndDate());
+        project.setProjectStatus(projectUpdateRequestDto.getProjectStatus());
+
+        return projectMapper.toResponse(project);
+    }
+
+    @Transactional
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
+    public ProjectDeleteResponseDto deleteProjectById(String projectId) {
+        User currentUser = getCurrentUser();
+        Project project = projectRepository.findById(projectId)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException("Project not found"));
+        checkProjectAccess(project, currentUser);
+        projectRepository.deleteById(projectId);
+        return new ProjectDeleteResponseDto(projectMapper.toResponse(project), true);
+    }
+
+    public List<ProjectResponseDto> getAllProjectsByOwnerID(String ownerId) {
+        return projectRepository.findByOwner_Id(ownerId).stream().map(projectMapper::toResponse).toList();
     }
 }

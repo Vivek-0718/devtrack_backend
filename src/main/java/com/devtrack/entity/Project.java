@@ -1,7 +1,10 @@
 package com.devtrack.entity;
 
+import com.devtrack.enums.ProjectStatus;
 import jakarta.persistence.*;
+import jakarta.persistence.criteria.Fetch;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Entity
@@ -13,20 +16,29 @@ public class Project {
     private String name;
     private String description;
     private LocalDateTime createdAt;
+    private LocalDate startDate;
+    private LocalDate endDate;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "owner_id", nullable = false)
     private User owner;
 
-    public Project(String id, String name, String description, LocalDateTime createdAt, User owner) {
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private ProjectStatus projectStatus;
+
+    public Project() {
+    }
+
+    public Project(String id, String name, String description, LocalDateTime createdAt, LocalDate startDate, LocalDate endDate, User owner, ProjectStatus projectStatus) {
         this.id = id;
         this.name = name;
         this.description = description;
         this.createdAt = createdAt;
+        this.startDate = startDate;
+        this.endDate = endDate;
         this.owner = owner;
-    }
-
-    public Project() {
+        this.projectStatus = projectStatus;
     }
 
     @PrePersist
@@ -72,5 +84,29 @@ public class Project {
 
     public void setOwner(User owner) {
         this.owner = owner;
+    }
+
+    public LocalDate getStartDate() {
+        return startDate;
+    }
+
+    public void setStartDate(LocalDate startDate) {
+        this.startDate = startDate;
+    }
+
+    public LocalDate getEndDate() {
+        return endDate;
+    }
+
+    public void setEndDate(LocalDate endDate) {
+        this.endDate = endDate;
+    }
+
+    public ProjectStatus getProjectStatus() {
+        return projectStatus;
+    }
+
+    public void setProjectStatus(ProjectStatus projectStatus) {
+        this.projectStatus = projectStatus;
     }
 }

@@ -14,6 +14,4 @@ public interface ProjectRepository extends JpaRepository<Project,String> {
             String projectId,
             String ownerId
     );
-
-
 }
