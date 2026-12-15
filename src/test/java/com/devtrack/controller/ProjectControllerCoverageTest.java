@@ -3,6 +3,7 @@ package com.devtrack.controller;
 import com.devtrack.dto.ProjectDeleteResponseDto;
 import com.devtrack.dto.ProjectResponseDto;
 import com.devtrack.enums.ProjectStatus;
+import com.devtrack.exception.AccessDeniedException;
 import com.devtrack.exception.GlobalExceptionHandler;
 import com.devtrack.service.ProjectService;
 import org.junit.jupiter.api.BeforeEach;
@@ -65,5 +66,15 @@ class ProjectControllerCoverageTest {
                 .andExpect(jsonPath("$.deleted").value(true))
                 .andExpect(jsonPath("$.projectResponseDto.id").value("p-1"));
         verify(service).deleteProjectById("p-1");
+    }
+
+    @Test
+    void returns403WhenProjectAccessIsDenied() throws Exception {
+        when(service.getProjectById("p-1"))
+                .thenThrow(new AccessDeniedException("Access denied"));
+
+        mvc.perform(get("/api/project/p-1"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.error").value("Access denied"));
     }
 }
