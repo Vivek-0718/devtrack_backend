@@ -68,6 +68,7 @@ public class TaskService {
                         : request.getPriority()
         );
         task.setDueDate(request.getDueDate());
+        task.setCreatedBy(currentUser);
         task.setProject(project);
 
         if (request.getAssignedUserId() != null) {
