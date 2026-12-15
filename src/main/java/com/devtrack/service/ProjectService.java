@@ -5,6 +5,7 @@ import com.devtrack.dto.ProjectRequestDto;
 import com.devtrack.dto.ProjectResponseDto;
 import com.devtrack.dto.ProjectUpdateRequestDto;
 import com.devtrack.entity.Project;
+import com.devtrack.entity.ProjectMember;
 import com.devtrack.entity.User;
 import com.devtrack.enums.UserRole;
 import com.devtrack.exception.AccessDeniedException;
@@ -170,8 +171,37 @@ public class ProjectService {
         return new ProjectDeleteResponseDto(projectMapper.toResponse(project), true);
     }
 
-    public List<ProjectResponseDto> getAllProjectsByOwnerID(String ownerId) {
-        return projectRepository.findByOwner_Id(ownerId).stream().map(projectMapper::toResponse).toList();
+    public List<ProjectResponseDto> getAllProjects() {
+
+        User currentUser = getCurrentUser();
+
+        List<Project> projects;
+
+        if (currentUser.getRole() == UserRole.ADMIN) {
+            projects = projectRepository.findAll();
+
+        } else if (currentUser.getRole() == UserRole.MANAGER) {
+            projects = projectRepository.findByOwner_Id(
+                    currentUser.getId()
+            );
+
+        } else if (currentUser.getRole() == UserRole.DEVELOPER) {
+
+            projects = projectMemberRepository
+                    .findByUser_Id(currentUser.getId())
+                    .stream()
+                    .map(ProjectMember::getProject)
+                    .toList();
+
+        } else {
+            throw new AccessDeniedException(
+                    "You are not authorized to view projects"
+            );
+        }
+
+        return projects.stream()
+                .map(projectMapper::toResponse)
+                .toList();
     }
 
     private void validateDateRange(

@@ -39,9 +39,9 @@ public class ProjectController {
         );
     }
 
-    @GetMapping("/projects/{ownerId}")
-    public ResponseEntity<List<ProjectResponseDto>> getAllProjectsByOwnerId(@PathVariable String ownerId){
-        return ResponseEntity.ok(projectService.getAllProjectsByOwnerID(ownerId));
+    @GetMapping("/projects")
+    public ResponseEntity<List<ProjectResponseDto>> getAllProjects() {
+        return ResponseEntity.ok(projectService.getAllProjects());
     }
 
     @PutMapping("/project/{projectId}")
