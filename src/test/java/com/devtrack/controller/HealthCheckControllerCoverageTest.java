@@ -1,6 +1,5 @@
 package com.devtrack.controller;
 
-import com.devtrack.controller.UserResponse;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.web.servlet.MockMvc;
