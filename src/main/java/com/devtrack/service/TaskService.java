@@ -150,8 +150,12 @@ public class TaskService {
             task.setAssignedUser(developer);
         }
 
+        validateDateRange(
+                task.getCreatedAt().toLocalDate(),
+                request.getDueDate()
+        );
+
         Task updatedTask = taskRepository.save(task);
-        validateDateRange(task.getCreatedAt().toLocalDate(), request.getDueDate());
 
         return mapToResponse(updatedTask);
     }

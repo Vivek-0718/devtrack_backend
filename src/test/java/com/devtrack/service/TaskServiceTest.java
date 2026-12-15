@@ -180,7 +180,7 @@ class TaskServiceTest {
     }
 
     @Test
-    void updatesTaskWhenCurrentDeveloperIsAssignedToIt() {
+    void deniesDeveloperUpdatingAssignedTask() {
         User developer = user("developer-1", "developer@example.com", UserRole.DEVELOPER);
         User manager = user("manager-1", "manager@example.com", UserRole.MANAGER);
         Project project = project(manager);
