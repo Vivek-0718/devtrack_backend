@@ -2,6 +2,7 @@ package com.devtrack.dto;
 
 import com.devtrack.enums.ProjectStatus;
 import com.devtrack.exception.DateMismatchException;
+import com.fasterxml.jackson.annotation.JsonFormat;
 import jakarta.validation.constraints.NotBlank;
 
 import java.time.LocalDate;
@@ -10,7 +11,9 @@ public class ProjectUpdateRequestDto {
     @NotBlank(message = "Project name should not be empty")
     private String name;
     private String description;
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "dd-MM-yy")
     private LocalDate startDate;
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "dd-MM-yy")
     private LocalDate endDate;
     private ProjectStatus projectStatus;
 

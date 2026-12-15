@@ -45,7 +45,7 @@ public class ProjectController {
     }
 
     @PutMapping("/project/{projectId}")
-    public ResponseEntity<ProjectResponseDto> getProjectById(@PathVariable String projectId, @RequestBody ProjectUpdateRequestDto projectUpdateRequestDto ){
+    public ResponseEntity<ProjectResponseDto> updateProjectById(@PathVariable String projectId, @Valid @RequestBody ProjectUpdateRequestDto projectUpdateRequestDto ){
         return ResponseEntity.ok(projectService.updateProjectById(projectId, projectUpdateRequestDto));
     }
 

@@ -18,6 +18,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDate;
 import java.util.List;
 
 @Service
@@ -44,6 +45,10 @@ public class ProjectService {
 
     @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
     public ProjectResponseDto createProject(ProjectRequestDto request) {
+        validateDateRange(
+                request.getStartDate(),
+                request.getEndDate()
+        );
         User currentUser = getCurrentUser();
         Project savedProject = projectRepository.save(projectMapper.toEntity(request, currentUser));
 
@@ -133,6 +138,10 @@ public class ProjectService {
     @Transactional
     @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
     public ProjectResponseDto updateProjectById(String projectId, ProjectUpdateRequestDto projectUpdateRequestDto) {
+        validateDateRange(
+                projectUpdateRequestDto.getStartDate(),
+                projectUpdateRequestDto.getEndDate()
+        );
         User currentUser = getCurrentUser();
         Project project = projectRepository.findById(projectId).orElseThrow(() ->
                 new ResourceNotFoundException("Project not found")
@@ -162,5 +171,18 @@ public class ProjectService {
 
     public List<ProjectResponseDto> getAllProjectsByOwnerID(String ownerId) {
         return projectRepository.findByOwner_Id(ownerId).stream().map(projectMapper::toResponse).toList();
+    }
+
+    private void validateDateRange(
+            LocalDate startDate,
+            LocalDate endDate) {
+
+        if (startDate != null
+                && endDate != null
+                && endDate.isBefore(startDate)) {
+
+            throw new IllegalArgumentException(
+                    "End date cannot be before start date");
+        }
     }
 }
