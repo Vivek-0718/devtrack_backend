@@ -77,7 +77,7 @@ class ProjectControllerTest {
                 new ProjectResponseDto("project-1", "DevTrack", "Project tracker",
                         "manager-1", "MANAGER", LocalDateTime.of(2026, 12, 10, 4, 15), LocalDate.of(23, 3, 16), LocalDate.of(27, 12, 16), ProjectStatus.ACTIVE));
 
-        mvc.perform(get("/api/projects/project-1"))
+        mvc.perform(get("/api/project/project-1"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value("project-1"))
                 .andExpect(jsonPath("$.name").value("DevTrack"))
