@@ -59,6 +59,9 @@ class TaskServiceTest {
     @Mock
     private ProjectService projectService;
 
+    @Mock
+    private NotificationService notificationService;
+
     @InjectMocks
     private TaskService taskService;
 
@@ -163,6 +166,7 @@ class TaskServiceTest {
                 project,
                 developer
         );
+        verify(notificationService).notifyAssignment(any(Task.class), eq(developer));
     }
 
     @Test
@@ -288,6 +292,7 @@ class TaskServiceTest {
                 project,
                 developer
         );
+        verify(notificationService).notifyAssignment(task, developer);
     }
 
     @Test

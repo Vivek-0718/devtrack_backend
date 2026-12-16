@@ -24,17 +24,20 @@ public class TaskCommentService {
     private final ActivityLogRepository activityLogRepository;
     private final ProjectService projectService;
     private final TaskService taskService;
+    private final NotificationService notificationService;
 
     public TaskCommentService(TaskRepository taskRepository,
                               CommentRepository commentRepository,
                               ActivityLogRepository activityLogRepository,
                               ProjectService projectService,
-                              TaskService taskService) {
+                              TaskService taskService,
+                              NotificationService notificationService) {
         this.taskRepository = taskRepository;
         this.commentRepository = commentRepository;
         this.activityLogRepository = activityLogRepository;
         this.projectService = projectService;
         this.taskService = taskService;
+        this.notificationService = notificationService;
     }
 
     @Transactional
@@ -56,6 +59,7 @@ public class TaskCommentService {
         activity.setAction("COMMENT_ADDED");
         activity.setDescription(author.getName() + " added a comment");
         activityLogRepository.save(activity);
+        notificationService.notifyComment(task, author);
 
         return toCommentResponse(savedComment);
     }
