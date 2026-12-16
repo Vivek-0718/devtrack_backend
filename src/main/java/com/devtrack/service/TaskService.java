@@ -127,7 +127,10 @@ public class TaskService {
                 .orElseThrow(() ->
                         new ResourceNotFoundException("Task not found"));
 
-        checkTaskAccess(task, currentUser);
+        projectService.checkProjectAccess(
+                task.getProject(),
+                currentUser
+        );
 
         task.setTitle(request.getTitle());
         task.setDescription(request.getDescription());

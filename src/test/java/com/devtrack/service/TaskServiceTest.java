@@ -181,29 +181,46 @@ class TaskServiceTest {
 
     @Test
     void deniesDeveloperUpdatingAssignedTask() {
-        User developer = user("developer-1", "developer@example.com", UserRole.DEVELOPER);
-        User manager = user("manager-1", "manager@example.com", UserRole.MANAGER);
+        User developer = user(
+                "developer-1",
+                "developer@example.com",
+                UserRole.DEVELOPER
+        );
+
+        User manager = user(
+                "manager-1",
+                "manager@example.com",
+                UserRole.MANAGER
+        );
+
         Project project = project(manager);
         Task task = task(project, developer);
+
         authenticateAs(developer);
-        when(taskRepository.findById("task-1")).thenReturn(Optional.of(task));
-        when(userRepository.findById("developer-1")).thenReturn(Optional.of(developer));
-        when(taskRepository.save(any(Task.class))).thenAnswer(invocation -> {
-            Task saved = invocation.getArgument(0);
-            saved.onUpdate(); // Simulate JPA @PreUpdate in this unit test.
-            return saved;
-        });
 
-        TaskResponseDto response = taskService.updateTask(
-                "task-1",
-                new TaskUpdateRequestDto("JWT completed", "Token flow finished",
-                        TaskStatus.DONE, TaskPriority.LOW, LocalDate.of(2027, 2, 1), "developer-1"));
+        when(taskRepository.findById("task-1"))
+                .thenReturn(Optional.of(task));
 
-        assertEquals("JWT completed", response.getTitle());
-        assertEquals("Token flow finished", response.getDescription());
-        assertEquals(TaskStatus.DONE, response.getStatus());
-        assertEquals(TaskPriority.LOW, response.getPriority());
-        assertEquals(LocalDate.of(2027, 2, 1), response.getDueDate());
+        doThrow(new AccessDeniedException("Access denied"))
+                .when(projectService)
+                .checkProjectAccess(project, developer);
+
+        assertThrows(
+                AccessDeniedException.class,
+                () -> taskService.updateTask(
+                        "task-1",
+                        new TaskUpdateRequestDto(
+                                "Changed",
+                                null,
+                                TaskStatus.DONE,
+                                null,
+                                null,
+                                null
+                        )
+                )
+        );
+
+        verify(taskRepository, never()).save(any(Task.class));
     }
 
     @Test
