@@ -138,7 +138,6 @@ class TaskSearchServiceTest {
         Predicate predicate = mock(Predicate.class);
 
         when(builder.equal(any(Expression.class), any(Object.class))).thenReturn(predicate);
-        when(builder.and(any(Predicate.class), any(Predicate.class))).thenReturn(predicate);
 
         assertNotNull(specification.toPredicate(root, query, builder));
         verify(builder).equal(any(Expression.class), eq(expectedUserId));
