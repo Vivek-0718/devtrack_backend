@@ -35,6 +35,7 @@ class TaskCommentServiceTest {
     @Mock private ActivityLogRepository activityLogRepository;
     @Mock private ProjectService projectService;
     @Mock private TaskService taskService;
+    @Mock private NotificationService notificationService;
     @InjectMocks private TaskCommentService taskCommentService;
 
     private User user(String id, String name, UserRole role) {
@@ -89,6 +90,7 @@ class TaskCommentServiceTest {
                 "COMMENT_ADDED".equals(log.getAction())
                         && log.getActor().equals(developer)
                         && log.getTask().equals(task)));
+        verify(notificationService).notifyComment(task, developer);
     }
 
     @Test
@@ -104,7 +106,7 @@ class TaskCommentServiceTest {
         assertThrows(AccessDeniedException.class, () ->
                 taskCommentService.addComment("task-1", new CommentRequestDto("not allowed")));
 
-        verifyNoInteractions(commentRepository, activityLogRepository);
+        verifyNoInteractions(commentRepository, activityLogRepository, notificationService);
     }
 
     @Test

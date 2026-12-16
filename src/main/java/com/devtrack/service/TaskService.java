@@ -41,13 +41,15 @@ public class TaskService {
     private final UserRepository userRepository;
     private final ProjectService projectService;
     private final ActivityLogRepository activityLogRepository;
+    private final NotificationService notificationService;
 
-    public TaskService(TaskRepository taskRepository, ProjectRepository projectRepository, UserRepository userRepository, ProjectService projectService, ActivityLogRepository activityLogRepository) {
+    public TaskService(TaskRepository taskRepository, ProjectRepository projectRepository, UserRepository userRepository, ProjectService projectService, ActivityLogRepository activityLogRepository, NotificationService notificationService) {
         this.taskRepository = taskRepository;
         this.projectRepository = projectRepository;
         this.userRepository = userRepository;
         this.projectService = projectService;
         this.activityLogRepository = activityLogRepository;
+        this.notificationService = notificationService;
     }
 
 
@@ -107,6 +109,7 @@ public class TaskService {
         if (savedTask.getAssignedUser() != null) {
             recordActivity(savedTask, currentUser, "TASK_ASSIGNED",
                     "Task assigned to " + savedTask.getAssignedUser().getName());
+            notificationService.notifyAssignment(savedTask, savedTask.getAssignedUser());
         }
 
         return mapToResponse(savedTask);
@@ -191,6 +194,7 @@ public class TaskService {
         if (!java.util.Objects.equals(previousAssigneeId, updatedAssigneeId) && updatedTask.getAssignedUser() != null) {
             recordActivity(updatedTask, currentUser, "TASK_ASSIGNED",
                     "Task assigned to " + updatedTask.getAssignedUser().getName());
+            notificationService.notifyAssignment(updatedTask, updatedTask.getAssignedUser());
         }
 
         return mapToResponse(updatedTask);
@@ -274,6 +278,7 @@ public class TaskService {
         if (!java.util.Objects.equals(previousAssigneeId, developer.getId())) {
             recordActivity(assignedTask, currentUser, "TASK_ASSIGNED",
                     "Task assigned to " + developer.getName());
+            notificationService.notifyAssignment(assignedTask, developer);
         }
         return mapToResponse(assignedTask);
     }
