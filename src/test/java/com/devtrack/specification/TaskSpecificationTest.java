@@ -32,7 +32,7 @@ class TaskSpecificationTest {
         Predicate statusPredicate = mock(Predicate.class);
         Predicate combinedPredicate = mock(Predicate.class);
 
-        when(builder.equal(any(Expression.class), any())).thenReturn(projectPredicate, statusPredicate);
+        when(builder.equal(any(Expression.class), any(Object.class))).thenReturn(projectPredicate, statusPredicate);
         when(builder.and(projectPredicate, statusPredicate)).thenReturn(combinedPredicate);
 
         Specification<Task> specification = Specification
@@ -40,7 +40,7 @@ class TaskSpecificationTest {
                 .and(TaskSpecification.hasStatus(TaskStatus.IN_PROGRESS));
 
         assertSame(combinedPredicate, specification.toPredicate(root, query, builder));
-        verify(builder, times(2)).equal(any(Expression.class), any());
+        verify(builder, times(2)).equal(any(Expression.class), any(Object.class));
         verify(builder).and(projectPredicate, statusPredicate);
     }
 
@@ -53,7 +53,7 @@ class TaskSpecificationTest {
         Predicate assigneePredicate = mock(Predicate.class);
         Predicate combinedPredicate = mock(Predicate.class);
 
-        when(builder.equal(any(Expression.class), any())).thenReturn(priorityPredicate, assigneePredicate);
+        when(builder.equal(any(Expression.class), any(Object.class))).thenReturn(priorityPredicate, assigneePredicate);
         when(builder.and(priorityPredicate, assigneePredicate)).thenReturn(combinedPredicate);
 
         Specification<Task> specification = Specification
@@ -61,7 +61,7 @@ class TaskSpecificationTest {
                 .and(TaskSpecification.hasAssigneeId("developer-1"));
 
         assertSame(combinedPredicate, specification.toPredicate(root, query, builder));
-        verify(builder, times(2)).equal(any(Expression.class), any());
+        verify(builder, times(2)).equal(any(Expression.class), any(Object.class));
         verify(builder).and(priorityPredicate, assigneePredicate);
     }
 
