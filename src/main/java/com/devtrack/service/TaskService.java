@@ -15,10 +15,18 @@ import com.devtrack.exception.ResourceNotFoundException;
 import com.devtrack.repository.ProjectRepository;
 import com.devtrack.repository.TaskRepository;
 import com.devtrack.repository.UserRepository;
+import com.devtrack.specification.TaskSpecification;
 import jakarta.persistence.*;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -232,6 +240,81 @@ public class TaskService {
         task.setAssignedUser(developer);
         Task assignedTask = taskRepository.save(task);
         return mapToResponse(assignedTask);
+    }
+
+
+    public Page<TaskResponseDto> searchTasks(
+            String projectId,
+            TaskStatus status,
+            TaskPriority priority,
+            String assigneeId,
+            String title,
+            int page,
+            int size,
+            String sortBy,
+            String direction) {
+
+        User currentUser = getCurrentUser();
+
+        if (page < 0) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Page index cannot be negative"
+            );
+        }
+
+        if (size < 1 || size > 100) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Page size must be between 1 and 100"
+            );
+        }
+
+        if (!"dueDate".equals(sortBy) && !"createdAt".equals(sortBy)) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Unsupported sort field. Allowed fields: dueDate, createdAt"
+            );
+        }
+
+        if (!"ASC".equalsIgnoreCase(direction)
+                && !"DESC".equalsIgnoreCase(direction)) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Sort direction must be ASC or DESC"
+            );
+        }
+
+        Sort.Direction sortDirection = Sort.Direction.fromString(direction);
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by(sortDirection, sortBy)
+        );
+
+        Specification<Task> specification = Specification.allOf(List.of(
+                TaskSpecification.hasProjectId(projectId),
+                TaskSpecification.hasStatus(status),
+                TaskSpecification.hasPriority(priority),
+                TaskSpecification.hasAssigneeId(assigneeId),
+                TaskSpecification.titleContains(title)
+        ));
+
+        switch (currentUser.getRole()) {
+            case ADMIN -> {
+                // Administrators can search across all tasks.
+            }
+            case MANAGER -> specification = specification.and(
+                    TaskSpecification.ownedByManager(currentUser.getId())
+            );
+            case DEVELOPER -> specification = specification.and(
+                    TaskSpecification.assignedToDeveloper(currentUser.getId())
+            );
+            default -> throw new AccessDeniedException("Access denied");
+        }
+
+        return taskRepository.findAll(specification, pageable)
+                .map(this::mapToResponse);
     }
 
     public List<TaskResponseDto> getMyTasks() {
