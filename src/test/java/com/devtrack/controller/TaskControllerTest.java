@@ -94,11 +94,23 @@ class TaskControllerTest {
 
     @Test
     void searchesTasksWithDefaultPagination() throws Exception {
+
         Page<TaskResponseDto> result = new PageImpl<>(
-                List.of(response()), PageRequest.of(0, 10), 1);
+                List.of(response()),
+                PageRequest.of(0, 10),
+                1
+        );
+
         when(taskService.searchTasks(
-                isNull(), isNull(), isNull(), isNull(), isNull(),
-                eq(0), eq(10), eq("createdAt"), eq("DESC")
+                isNull(),
+                isNull(),
+                isNull(),
+                isNull(),
+                isNull(),
+                eq(0),
+                eq(10),
+                eq("createdAt"),
+                eq("DESC")
         )).thenReturn(result);
 
         mvc.perform(get("/api/tasks"))
@@ -110,8 +122,16 @@ class TaskControllerTest {
                 .andExpect(jsonPath("$.totalElements").value(1));
 
         verify(taskService).searchTasks(
-                isNull(), isNull(), isNull(), isNull(), isNull(),
-                0, 10, "createdAt", "DESC");
+                null,
+                null,
+                null,
+                null,
+                null,
+                0,
+                10,
+                "createdAt",
+                "DESC"
+        );
     }
 
     @Test
