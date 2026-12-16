@@ -23,6 +23,11 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.time.LocalDate;
@@ -826,6 +831,71 @@ class TaskServiceTest {
         );
 
         verify(taskRepository, never()).save(any(Task.class));
+    }
+
+
+    @Test
+    void adminCanSearchTasksAndReceivesPageMetadata() {
+        User admin = user("admin-1", "admin@example.com", UserRole.ADMIN);
+        User manager = user("manager-1", "manager@example.com", UserRole.MANAGER);
+        Task task = task(project(manager), null);
+        authenticateAs(admin);
+
+        when(taskRepository.findAll(
+                any(Specification.class),
+                any(Pageable.class)
+        )).thenReturn(new PageImpl<>(List.of(task), PageRequest.of(0, 10), 1));
+
+        Page<TaskResponseDto> result = taskService.searchTasks(
+                null, null, null, null, null,
+                0, 10, "createdAt", "DESC"
+        );
+
+        assertEquals(1, result.getTotalElements());
+        assertEquals(1, result.getTotalPages());
+        assertEquals("task-1", result.getContent().get(0).getId());
+        verify(taskRepository).findAll(
+                any(Specification.class),
+                any(Pageable.class)
+        );
+    }
+
+    @Test
+    void rejectsUnsupportedSortFieldBeforeQueryingRepository() {
+        User admin = user("admin-1", "admin@example.com", UserRole.ADMIN);
+        authenticateAs(admin);
+
+        assertThrows(
+                org.springframework.web.server.ResponseStatusException.class,
+                () -> taskService.searchTasks(
+                        null, null, null, null, null,
+                        0, 10, "password", "ASC"
+                )
+        );
+
+        verify(taskRepository, never()).findAll(
+                any(Specification.class),
+                any(Pageable.class)
+        );
+    }
+
+    @Test
+    void rejectsPageSizeAboveMaximumBeforeQueryingRepository() {
+        User admin = user("admin-1", "admin@example.com", UserRole.ADMIN);
+        authenticateAs(admin);
+
+        assertThrows(
+                org.springframework.web.server.ResponseStatusException.class,
+                () -> taskService.searchTasks(
+                        null, null, null, null, null,
+                        0, 101, "createdAt", "DESC"
+                )
+        );
+
+        verify(taskRepository, never()).findAll(
+                any(Specification.class),
+                any(Pageable.class)
+        );
     }
 
 }
