@@ -1,0 +1,7 @@
+package com.devtrack.repository;
+import com.devtrack.entity.Bug;
+import org.springframework.data.jpa.repository.JpaRepository;
+import java.util.List;
+public interface BugRepository extends JpaRepository<Bug, String> {
+    List<Bug> findByProject_IdOrderByCreatedAtDesc(String projectId);
+}
