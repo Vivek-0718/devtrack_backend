@@ -231,8 +231,11 @@ class TaskServiceTest {
         Task task = task(project(manager), otherDeveloper);
         authenticateAs(developer);
         when(taskRepository.findById("task-1")).thenReturn(Optional.of(task));
+        doThrow(new com.devtrack.exception.AccessDeniedException(
+                "You don't have permission to access this project"))
+                .when(projectService).checkProjectAccess(task.getProject(), developer);
 
-        assertThrows(AccessDeniedException.class,
+        assertThrows(com.devtrack.exception.AccessDeniedException.class,
                 () -> taskService.updateTask("task-1",
                         new TaskUpdateRequestDto("Changed", null, TaskStatus.DONE, null, null, "developer-2")));
         verify(taskRepository, never()).save(any(Task.class));
