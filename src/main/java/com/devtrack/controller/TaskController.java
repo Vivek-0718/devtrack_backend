@@ -3,10 +3,15 @@ package com.devtrack.controller;
 import com.devtrack.dto.TaskRequestDto;
 import com.devtrack.dto.TaskResponseDto;
 import com.devtrack.dto.TaskUpdateRequestDto;
+import com.devtrack.dto.CommentRequestDto;
+import com.devtrack.dto.CommentResponseDto;
+import com.devtrack.dto.ActivityLogResponseDto;
 import com.devtrack.enums.TaskStatus;
 import com.devtrack.enums.TaskPriority;
 import org.springframework.data.domain.Page;
 import com.devtrack.service.TaskService;
+import com.devtrack.service.TaskCommentService;
+import java.util.List;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -19,9 +24,11 @@ import org.springframework.web.bind.annotation.*;
 public class TaskController {
 
     private final TaskService taskService;
+    private final TaskCommentService taskCommentService;
 
-    public TaskController(TaskService taskService) {
+    public TaskController(TaskService taskService, TaskCommentService taskCommentService) {
         this.taskService = taskService;
+        this.taskCommentService = taskCommentService;
     }
 
     @PostMapping("/projects/{projectId}/tasks")
@@ -98,4 +105,21 @@ public class TaskController {
         );
     }
 
+    @PostMapping("/tasks/{taskId}/comments")
+    public ResponseEntity<CommentResponseDto> addComment(
+            @PathVariable String taskId,
+            @Valid @RequestBody CommentRequestDto request) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(taskCommentService.addComment(taskId, request));
+    }
+
+    @GetMapping("/tasks/{taskId}/comments")
+    public ResponseEntity<List<CommentResponseDto>> listComments(@PathVariable String taskId) {
+        return ResponseEntity.ok(taskCommentService.listComments(taskId));
+    }
+
+    @GetMapping("/tasks/{taskId}/activity")
+    public ResponseEntity<List<ActivityLogResponseDto>> listActivity(@PathVariable String taskId) {
+        return ResponseEntity.ok(taskCommentService.listActivity(taskId));
+    }
 }

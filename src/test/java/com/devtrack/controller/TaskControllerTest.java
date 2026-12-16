@@ -1,10 +1,13 @@
 package com.devtrack.controller;
 
 import com.devtrack.dto.TaskResponseDto;
+import com.devtrack.dto.CommentResponseDto;
+import com.devtrack.dto.ActivityLogResponseDto;
 import com.devtrack.enums.TaskPriority;
 import com.devtrack.enums.TaskStatus;
 import com.devtrack.exception.GlobalExceptionHandler;
 import com.devtrack.service.TaskService;
+import com.devtrack.service.TaskCommentService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
@@ -27,15 +30,17 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class TaskControllerTest {
 
     private TaskService taskService;
+    private TaskCommentService taskCommentService;
     private MockMvc mvc;
 
     @BeforeEach
     void setUp() {
         taskService = mock(TaskService.class);
+        taskCommentService = mock(TaskCommentService.class);
         LocalValidatorFactoryBean validator = new LocalValidatorFactoryBean();
         validator.afterPropertiesSet();
 
-        mvc = MockMvcBuilders.standaloneSetup(new TaskController(taskService))
+        mvc = MockMvcBuilders.standaloneSetup(new TaskController(taskService, taskCommentService))
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .setValidator(validator)
                 .build();
@@ -260,4 +265,69 @@ class TaskControllerTest {
                 TaskStatus.DONE
         );
     }
+    @Test
+    void addsCommentAndReturns201WithAuthorAndTimestamp() throws Exception {
+        when(taskCommentService.addComment(eq("task-1"), any()))
+                .thenReturn(new CommentResponseDto(
+                        "comment-1", "task-1", "developer-1", "Developer",
+                        "Looks good", java.time.LocalDateTime.of(2026, 12, 16, 10, 0)));
+
+        mvc.perform(post("/api/tasks/task-1/comments")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"content":"Looks good"}
+                                """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").value("comment-1"))
+                .andExpect(jsonPath("$.authorId").value("developer-1"))
+                .andExpect(jsonPath("$.authorName").value("Developer"))
+                .andExpect(jsonPath("$.content").value("Looks good"))
+                .andExpect(jsonPath("$.createdAt").exists());
+
+        verify(taskCommentService).addComment(eq("task-1"), any());
+    }
+
+    @Test
+    void rejectsBlankCommentBeforeCallingService() throws Exception {
+        mvc.perform(post("/api/tasks/task-1/comments")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"content":"  "}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.content").exists());
+
+        verifyNoInteractions(taskCommentService);
+    }
+
+    @Test
+    void listsTaskComments() throws Exception {
+        when(taskCommentService.listComments("task-1")).thenReturn(List.of(
+                new CommentResponseDto("comment-1", "task-1", "developer-1",
+                        "Developer", "First", java.time.LocalDateTime.of(2026, 12, 16, 9, 0))));
+
+        mvc.perform(get("/api/tasks/task-1/comments"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].content").value("First"))
+                .andExpect(jsonPath("$[0].authorName").value("Developer"));
+
+        verify(taskCommentService).listComments("task-1");
+    }
+
+    @Test
+    void listsTaskActivity() throws Exception {
+        when(taskCommentService.listActivity("task-1")).thenReturn(List.of(
+                new ActivityLogResponseDto("activity-1", "task-1", "manager-1",
+                        "Manager", "STATUS_CHANGED", "Status changed from TODO to DONE",
+                        java.time.LocalDateTime.of(2026, 12, 16, 10, 0))));
+
+        mvc.perform(get("/api/tasks/task-1/activity"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].action").value("STATUS_CHANGED"))
+                .andExpect(jsonPath("$[0].actorName").value("Manager"))
+                .andExpect(jsonPath("$[0].createdAt").exists());
+
+        verify(taskCommentService).listActivity("task-1");
+    }
+
 }
