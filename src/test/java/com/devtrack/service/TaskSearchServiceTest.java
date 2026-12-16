@@ -137,7 +137,7 @@ class TaskSearchServiceTest {
         CriteriaBuilder builder = mock(CriteriaBuilder.class);
         Predicate predicate = mock(Predicate.class);
 
-        when(builder.equal(any(Expression.class), any())).thenReturn(predicate);
+        when(builder.equal(any(Expression.class), any(Object.class))).thenReturn(predicate);
         when(builder.and(any(Predicate.class), any(Predicate.class))).thenReturn(predicate);
 
         assertNotNull(specification.toPredicate(root, query, builder));
