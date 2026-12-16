@@ -166,6 +166,7 @@ class TaskServiceTest {
                 project,
                 developer
         );
+        verify(notificationService).notifyAssignment(any(Task.class), eq(developer));
     }
 
     @Test
@@ -291,6 +292,7 @@ class TaskServiceTest {
                 project,
                 developer
         );
+        verify(notificationService).notifyAssignment(task, developer);
     }
 
     @Test
