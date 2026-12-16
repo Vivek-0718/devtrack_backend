@@ -7,6 +7,7 @@ import com.devtrack.entity.Project;
 import com.devtrack.entity.Task;
 import com.devtrack.entity.User;
 import com.devtrack.enums.TaskPriority;
+import com.devtrack.enums.TaskStatus;
 import com.devtrack.enums.UserRole;
 import com.devtrack.exception.DateMismatchException;
 import com.devtrack.exception.ResourceNotFoundException;
@@ -157,6 +158,48 @@ public class TaskService {
                 task.getCreatedAt().toLocalDate(),
                 request.getDueDate()
         );
+
+        Task updatedTask = taskRepository.save(task);
+
+        return mapToResponse(updatedTask);
+    }
+
+
+    @PreAuthorize("hasRole('DEVELOPER')")
+    public TaskResponseDto updateTaskStatus(
+            String taskId,
+            TaskStatus newStatus) {
+
+        User currentUser = getCurrentUser();
+
+        // Only developers can use this endpoint.
+        if (currentUser.getRole() != UserRole.DEVELOPER) {
+            throw new AccessDeniedException(
+                    "Only developers can update task status"
+            );
+        }
+
+        Task task = taskRepository.findById(taskId)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException("Task not found"));
+
+        // Developer must be assigned to this task.
+        if (task.getAssignedUser() == null ||
+                !task.getAssignedUser().getId()
+                        .equals(currentUser.getId())) {
+
+            throw new AccessDeniedException(
+                    "You can only update the status of tasks assigned to you"
+            );
+        }
+
+        if (newStatus == null) {
+            throw new IllegalArgumentException(
+                    "Task status cannot be null"
+            );
+        }
+
+        task.setStatus(newStatus);
 
         Task updatedTask = taskRepository.save(task);
 

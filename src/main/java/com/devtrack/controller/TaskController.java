@@ -3,6 +3,7 @@ package com.devtrack.controller;
 import com.devtrack.dto.TaskRequestDto;
 import com.devtrack.dto.TaskResponseDto;
 import com.devtrack.dto.TaskUpdateRequestDto;
+import com.devtrack.enums.TaskStatus;
 import com.devtrack.service.TaskService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -71,4 +72,16 @@ public class TaskController {
 
         return ResponseEntity.noContent().build();
     }
+
+
+    @PatchMapping("/tasks/{taskId}/status")
+    public ResponseEntity<TaskResponseDto> updateTaskStatus(
+            @PathVariable String taskId,
+            @RequestParam TaskStatus status) {
+
+        return ResponseEntity.ok(
+                taskService.updateTaskStatus(taskId, status)
+        );
+    }
+
 }
