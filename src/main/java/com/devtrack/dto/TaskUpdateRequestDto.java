@@ -1,14 +1,11 @@
 package com.devtrack.dto;
 
-import com.devtrack.entity.User;
+
 import com.devtrack.enums.TaskPriority;
 import com.devtrack.enums.TaskStatus;
 import com.fasterxml.jackson.annotation.JsonFormat;
-import jakarta.persistence.Column;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
 import jakarta.validation.constraints.NotBlank;
-import org.springframework.format.annotation.DateTimeFormat;
+import jakarta.validation.constraints.NotNull;
 
 import java.time.LocalDate;
 
@@ -16,7 +13,9 @@ public class TaskUpdateRequestDto {
     @NotBlank
     private String title;
     private String description;
+    @NotNull
     private TaskStatus status;
+    @NotNull
     private TaskPriority priority;
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "dd-MM-yyyy")
     private LocalDate dueDate;
