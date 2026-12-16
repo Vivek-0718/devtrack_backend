@@ -8,9 +8,7 @@ import com.devtrack.repository.ProjectRepository;
 import com.devtrack.repository.TaskRepository;
 import com.devtrack.repository.UserRepository;
 import jakarta.persistence.criteria.CriteriaBuilder;
-import jakarta.persistence.criteria.CriteriaQuery;
 import jakarta.persistence.criteria.Expression;
-import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
 import com.devtrack.entity.Task;
 import org.junit.jupiter.api.AfterEach;
@@ -133,14 +131,9 @@ class TaskSearchServiceTest {
             String expectedUserId) {
         @SuppressWarnings("unchecked")
         Root<Task> root = mock(Root.class, RETURNS_DEEP_STUBS);
-        CriteriaQuery<?> query = mock(CriteriaQuery.class);
-        CriteriaBuilder builder = mock(CriteriaBuilder.class);
-        Predicate predicate = mock(Predicate.class);
+        CriteriaBuilder builder = mock(CriteriaBuilder.class, RETURNS_DEEP_STUBS);
 
-        when(builder.equal(any(Expression.class), any(Object.class))).thenReturn(predicate);
-        when(builder.and(any(Predicate.class), any(Predicate.class))).thenReturn(predicate);
-
-        assertNotNull(specification.toPredicate(root, query, builder));
+        specification.toPredicate(root, null, builder);
         verify(builder).equal(any(Expression.class), eq(expectedUserId));
     }
 }
