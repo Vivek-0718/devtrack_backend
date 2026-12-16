@@ -140,4 +140,13 @@ class TaskControllerTest {
 
         verify(taskService).assignTask("task-1", "developer-1");
     }
+
+    @Test
+    void rejectsInvalidTaskStatusParameterWithBadRequest() throws Exception {
+        mvc.perform(patch("/api/tasks/task-1/status")
+                        .param("status", "NOT_A_VALID_STATUS"))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(taskService);
+    }
 }
