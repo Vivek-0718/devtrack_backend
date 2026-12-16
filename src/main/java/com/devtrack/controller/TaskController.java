@@ -4,13 +4,15 @@ import com.devtrack.dto.TaskRequestDto;
 import com.devtrack.dto.TaskResponseDto;
 import com.devtrack.dto.TaskUpdateRequestDto;
 import com.devtrack.enums.TaskStatus;
+import com.devtrack.enums.TaskPriority;
+import org.springframework.data.domain.Page;
 import com.devtrack.service.TaskService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
+
 
 @RestController
 @RequestMapping("/api")
@@ -32,9 +34,21 @@ public class TaskController {
     }
 
     @GetMapping("/tasks")
-    public ResponseEntity<List<TaskResponseDto>> getMyTasks() {
+    public ResponseEntity<Page<TaskResponseDto>> searchTasks(
+            @RequestParam(required = false) String projectId,
+            @RequestParam(required = false) TaskStatus status,
+            @RequestParam(required = false) TaskPriority priority,
+            @RequestParam(required = false) String assigneeId,
+            @RequestParam(required = false) String title,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(defaultValue = "createdAt") String sortBy,
+            @RequestParam(defaultValue = "DESC") String direction) {
 
-        return ResponseEntity.ok(taskService.getMyTasks());
+        return ResponseEntity.ok(taskService.searchTasks(
+                projectId, status, priority, assigneeId, title,
+                page, size, sortBy, direction
+        ));
     }
 
     @PutMapping("/tasks/{taskId}")

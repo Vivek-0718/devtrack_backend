@@ -14,6 +14,9 @@ import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
 
 import java.time.LocalDate;
 import java.util.List;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -90,15 +93,62 @@ class TaskControllerTest {
     }
 
     @Test
-    void returnsCurrentUsersTasks() throws Exception {
-        when(taskService.getMyTasks()).thenReturn(List.of(response()));
+    void searchesTasksWithDefaultPagination() throws Exception {
+        Page<TaskResponseDto> result = new PageImpl<>(
+                List.of(response()), PageRequest.of(0, 10), 1);
+        when(taskService.searchTasks(
+                isNull(), isNull(), isNull(), isNull(), isNull(),
+                eq(0), eq(10), eq("createdAt"), eq("DESC")
+        )).thenReturn(result);
 
         mvc.perform(get("/api/tasks"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].id").value("task-1"))
-                .andExpect(jsonPath("$[0].title").value("Implement JWT"));
+                .andExpect(jsonPath("$.content[0].id").value("task-1"))
+                .andExpect(jsonPath("$.content[0].title").value("Implement JWT"))
+                .andExpect(jsonPath("$.number").value(0))
+                .andExpect(jsonPath("$.size").value(10))
+                .andExpect(jsonPath("$.totalElements").value(1));
 
-        verify(taskService).getMyTasks();
+        verify(taskService).searchTasks(
+                isNull(), isNull(), isNull(), isNull(), isNull(),
+                0, 10, "createdAt", "DESC");
+    }
+
+    @Test
+    void passesCombinedFiltersAndPaginationToService() throws Exception {
+        Page<TaskResponseDto> result = new PageImpl<>(
+                List.of(response()), PageRequest.of(1, 5), 6);
+        when(taskService.searchTasks(
+                eq("project-1"), eq(TaskStatus.TODO), eq(TaskPriority.HIGH),
+                eq("developer-1"), eq("JWT"), eq(1), eq(5),
+                eq("dueDate"), eq("ASC")
+        )).thenReturn(result);
+
+        mvc.perform(get("/api/tasks")
+                        .param("projectId", "project-1")
+                        .param("status", "TODO")
+                        .param("priority", "HIGH")
+                        .param("assigneeId", "developer-1")
+                        .param("title", "JWT")
+                        .param("page", "1")
+                        .param("size", "5")
+                        .param("sortBy", "dueDate")
+                        .param("direction", "ASC"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.number").value(1))
+                .andExpect(jsonPath("$.size").value(5))
+                .andExpect(jsonPath("$.totalElements").value(6));
+
+        verify(taskService).searchTasks(
+                "project-1", TaskStatus.TODO, TaskPriority.HIGH,
+                "developer-1", "JWT", 1, 5, "dueDate", "ASC");
+    }
+
+    @Test
+    void rejectsInvalidStatusBeforeCallingService() throws Exception {
+        mvc.perform(get("/api/tasks").param("status", "INVALID"))
+                .andExpect(status().isBadRequest());
+        verifyNoInteractions(taskService);
     }
 
     @Test
