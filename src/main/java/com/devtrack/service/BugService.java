@@ -16,6 +16,7 @@ import com.devtrack.repository.UserRepository;
 import jakarta.transaction.Transactional;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
@@ -75,6 +76,7 @@ public class BugService {
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
         projectService.checkDeveloperMembership(bug.getProject(), developer);
         bug.setAssignedTo(developer);
+        bug.setUpdatedAt(LocalDateTime.now());
         return bugMapper.toResponse(bugRepository.save(bug));
     }
 
@@ -104,6 +106,7 @@ public class BugService {
         if (!allowed) throw new IllegalArgumentException(
                 "Invalid bug status transition: " + bug.getStatus() + " -> " + newStatus);
         bug.setStatus(newStatus);
+        bug.setUpdatedAt(LocalDateTime.now());
         return bugMapper.toResponse(bugRepository.save(bug));
     }
 
