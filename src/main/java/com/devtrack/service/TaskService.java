@@ -12,6 +12,8 @@ import com.devtrack.enums.UserRole;
 import com.devtrack.exception.AccessDeniedException;
 import com.devtrack.exception.DateMismatchException;
 import com.devtrack.exception.ResourceNotFoundException;
+import com.devtrack.entity.ActivityLog;
+import com.devtrack.repository.ActivityLogRepository;
 import com.devtrack.repository.ProjectRepository;
 import com.devtrack.repository.TaskRepository;
 import com.devtrack.repository.UserRepository;
@@ -20,6 +22,7 @@ import jakarta.persistence.*;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -37,12 +40,14 @@ public class TaskService {
     private final ProjectRepository projectRepository;
     private final UserRepository userRepository;
     private final ProjectService projectService;
+    private final ActivityLogRepository activityLogRepository;
 
-    public TaskService(TaskRepository taskRepository, ProjectRepository projectRepository, UserRepository userRepository, ProjectService projectService) {
+    public TaskService(TaskRepository taskRepository, ProjectRepository projectRepository, UserRepository userRepository, ProjectService projectService, ActivityLogRepository activityLogRepository) {
         this.taskRepository = taskRepository;
         this.projectRepository = projectRepository;
         this.userRepository = userRepository;
         this.projectService = projectService;
+        this.activityLogRepository = activityLogRepository;
     }
 
 
@@ -55,6 +60,7 @@ public class TaskService {
         return userRepository.findByEmail(email);
     }
 
+    @Transactional
     @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
     public TaskResponseDto createTask(
             String projectId,
@@ -97,11 +103,16 @@ public class TaskService {
 
         validateDateRange(LocalDate.now(), request.getDueDate());
         Task savedTask = taskRepository.save(task);
+        recordActivity(savedTask, currentUser, "TASK_CREATED", "Task created");
+        if (savedTask.getAssignedUser() != null) {
+            recordActivity(savedTask, currentUser, "TASK_ASSIGNED",
+                    "Task assigned to " + savedTask.getAssignedUser().getName());
+        }
 
         return mapToResponse(savedTask);
     }
 
-    private void checkTaskAccess(Task task, User user) {
+    public void checkTaskAccess(Task task, User user) {
 
         if (user.getRole() == UserRole.ADMIN) {
             return;
@@ -125,6 +136,7 @@ public class TaskService {
         );
     }
 
+    @Transactional
     @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
     public TaskResponseDto updateTask(
             String taskId,
@@ -140,6 +152,9 @@ public class TaskService {
                 task.getProject(),
                 currentUser
         );
+
+        TaskStatus previousStatus = task.getStatus();
+        String previousAssigneeId = task.getAssignedUser() == null ? null : task.getAssignedUser().getId();
 
         task.setTitle(request.getTitle());
         task.setDescription(request.getDescription());
@@ -168,11 +183,21 @@ public class TaskService {
         );
 
         Task updatedTask = taskRepository.save(task);
+        if (previousStatus != updatedTask.getStatus()) {
+            recordActivity(updatedTask, currentUser, "STATUS_CHANGED",
+                    "Status changed from " + previousStatus + " to " + updatedTask.getStatus());
+        }
+        String updatedAssigneeId = updatedTask.getAssignedUser() == null ? null : updatedTask.getAssignedUser().getId();
+        if (!java.util.Objects.equals(previousAssigneeId, updatedAssigneeId) && updatedTask.getAssignedUser() != null) {
+            recordActivity(updatedTask, currentUser, "TASK_ASSIGNED",
+                    "Task assigned to " + updatedTask.getAssignedUser().getName());
+        }
 
         return mapToResponse(updatedTask);
     }
 
 
+    @Transactional
     @PreAuthorize("hasRole('DEVELOPER')")
     public TaskResponseDto updateTaskStatus(
             String taskId,
@@ -207,13 +232,19 @@ public class TaskService {
             );
         }
 
+        TaskStatus previousStatus = task.getStatus();
         task.setStatus(newStatus);
 
         Task updatedTask = taskRepository.save(task);
+        if (previousStatus != newStatus) {
+            recordActivity(updatedTask, currentUser, "STATUS_CHANGED",
+                    "Status changed from " + previousStatus + " to " + newStatus);
+        }
 
         return mapToResponse(updatedTask);
     }
 
+    @Transactional
     @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
     public TaskResponseDto assignTask(
             String taskId,
@@ -237,8 +268,13 @@ public class TaskService {
         );
 
         // Verify developer is a member of the task's project.
+        String previousAssigneeId = task.getAssignedUser() == null ? null : task.getAssignedUser().getId();
         task.setAssignedUser(developer);
         Task assignedTask = taskRepository.save(task);
+        if (!java.util.Objects.equals(previousAssigneeId, developer.getId())) {
+            recordActivity(assignedTask, currentUser, "TASK_ASSIGNED",
+                    "Task assigned to " + developer.getName());
+        }
         return mapToResponse(assignedTask);
     }
 
@@ -361,6 +397,7 @@ public class TaskService {
         return mapToResponse(task);
     }
 
+    @Transactional
     @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
     public void deleteTask(String taskId) {
 
@@ -376,6 +413,15 @@ public class TaskService {
         );
 
         taskRepository.delete(task);
+    }
+
+    private void recordActivity(Task task, User actor, String action, String description) {
+        ActivityLog activity = new ActivityLog();
+        activity.setTask(task);
+        activity.setActor(actor);
+        activity.setAction(action);
+        activity.setDescription(description);
+        activityLogRepository.save(activity);
     }
 
     private TaskResponseDto mapToResponse(Task task) {

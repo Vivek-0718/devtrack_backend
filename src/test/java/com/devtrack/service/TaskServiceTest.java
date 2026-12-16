@@ -4,6 +4,7 @@ import com.devtrack.dto.TaskRequestDto;
 import com.devtrack.dto.TaskResponseDto;
 import com.devtrack.dto.TaskUpdateRequestDto;
 import com.devtrack.entity.Project;
+import com.devtrack.entity.ActivityLog;
 import com.devtrack.entity.Task;
 import com.devtrack.entity.User;
 import com.devtrack.enums.TaskPriority;
@@ -12,6 +13,7 @@ import com.devtrack.enums.UserRole;
 import com.devtrack.exception.DateMismatchException;
 import com.devtrack.exception.ResourceNotFoundException;
 import com.devtrack.repository.ProjectRepository;
+import com.devtrack.repository.ActivityLogRepository;
 import com.devtrack.repository.TaskRepository;
 import com.devtrack.repository.UserRepository;
 import org.junit.jupiter.api.AfterEach;
@@ -47,6 +49,9 @@ class TaskServiceTest {
 
     @Mock
     private ProjectRepository projectRepository;
+
+    @Mock
+    private ActivityLogRepository activityLogRepository;
 
     @Mock
     private UserRepository userRepository;
@@ -126,6 +131,10 @@ class TaskServiceTest {
         assertEquals("DevTrack", response.getProjectName());
         assertNull(response.getAssignedUserId());
         verify(projectService).checkProjectAccess(project, manager);
+        verify(activityLogRepository).save(argThat(activity ->
+                "TASK_CREATED".equals(activity.getAction())
+                        && "task-1".equals(activity.getTask().getId())
+                        && activity.getActor().equals(manager)));
     }
 
     @Test
@@ -896,6 +905,24 @@ class TaskServiceTest {
                 any(Specification.class),
                 any(Pageable.class)
         );
+    }
+
+    @Test
+    void recordsStatusTransitionWithAuthenticatedActor() {
+        User developer = user("developer-1", "developer@example.com", UserRole.DEVELOPER);
+        User manager = user("manager-1", "manager@example.com", UserRole.MANAGER);
+        Task task = task(project(manager), developer);
+        authenticateAs(developer);
+        when(taskRepository.findById("task-1")).thenReturn(Optional.of(task));
+        when(taskRepository.save(any(Task.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        taskService.updateTaskStatus("task-1", TaskStatus.IN_PROGRESS);
+
+        verify(activityLogRepository).save(argThat(activity ->
+                activity.getTask().equals(task)
+                        && activity.getActor().equals(developer)
+                        && "STATUS_CHANGED".equals(activity.getAction())
+                        && "Status changed from TODO to IN_PROGRESS".equals(activity.getDescription())));
     }
 
 }

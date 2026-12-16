@@ -7,6 +7,7 @@ import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.CriteriaQuery;
 import jakarta.persistence.criteria.Expression;
 import jakarta.persistence.criteria.Predicate;
+import jakarta.persistence.criteria.Path;
 import jakarta.persistence.criteria.Root;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.jpa.domain.Specification;
@@ -71,19 +72,19 @@ class TaskSpecificationTest {
         Root<Task> root = root();
         CriteriaQuery<?> query = mock(CriteriaQuery.class);
         CriteriaBuilder builder = mock(CriteriaBuilder.class);
-        Expression<String> titleExpression = mock(Expression.class);
+        Path<String> titlePath = mock(Path.class);
         Expression<String> lowerExpression = mock(Expression.class);
         Predicate expected = mock(Predicate.class);
 
-        when(root.get("title")).thenReturn((jakarta.persistence.criteria.Path) titleExpression);
-        when(builder.lower(titleExpression)).thenReturn(lowerExpression);
+        when(root.<String>get("title")).thenReturn(titlePath);
+        when(builder.lower(titlePath)).thenReturn(lowerExpression);
         when(builder.like(lowerExpression, "%implement jwt%")).thenReturn(expected);
 
         Predicate actual = TaskSpecification.titleContains("  ImPlEmEnT JWT  ")
                 .toPredicate(root, query, builder);
 
         assertSame(expected, actual);
-        verify(builder).lower(titleExpression);
+        verify(builder).lower(titlePath);
         verify(builder).like(lowerExpression, "%implement jwt%");
     }
 
