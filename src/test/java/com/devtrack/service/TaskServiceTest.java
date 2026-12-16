@@ -417,4 +417,65 @@ class TaskServiceTest {
         verify(taskRepository, never())
                 .save(any(Task.class));
     }
+
+    @Test
+    void assignedDeveloperUpdatesTaskStatusSuccessfully() {
+        User developer = user("developer-1", "developer@example.com", UserRole.DEVELOPER);
+        User manager = user("manager-1", "manager@example.com", UserRole.MANAGER);
+        Task task = task(project(manager), developer);
+        authenticateAs(developer);
+        when(taskRepository.findById("task-1")).thenReturn(Optional.of(task));
+        when(taskRepository.save(any(Task.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        TaskResponseDto response = taskService.updateTaskStatus("task-1", TaskStatus.IN_PROGRESS);
+
+        assertEquals(TaskStatus.IN_PROGRESS, response.getStatus());
+        assertEquals(TaskStatus.IN_PROGRESS, task.getStatus());
+        verify(taskRepository).save(task);
+    }
+
+    @Test
+    void deniesUnassignedDeveloperFromUpdatingTaskStatus() {
+        User developer = user("developer-1", "developer@example.com", UserRole.DEVELOPER);
+        User manager = user("manager-1", "manager@example.com", UserRole.MANAGER);
+        Task task = task(project(manager), null);
+        authenticateAs(developer);
+        when(taskRepository.findById("task-1")).thenReturn(Optional.of(task));
+
+        assertThrows(AccessDeniedException.class,
+                () -> taskService.updateTaskStatus("task-1", TaskStatus.DONE));
+
+        verify(taskRepository, never()).save(any(Task.class));
+    }
+
+    @Test
+    void throwsWhenUpdatingStatusForMissingTask() {
+        User developer = user("developer-1", "developer@example.com", UserRole.DEVELOPER);
+        authenticateAs(developer);
+        when(taskRepository.findById("missing")).thenReturn(Optional.empty());
+
+        assertThrows(ResourceNotFoundException.class,
+                () -> taskService.updateTaskStatus("missing", TaskStatus.DONE));
+
+        verify(taskRepository, never()).save(any(Task.class));
+    }
+
+    @Test
+    void savesEveryValidTaskStatus() {
+        User developer = user("developer-1", "developer@example.com", UserRole.DEVELOPER);
+        User manager = user("manager-1", "manager@example.com", UserRole.MANAGER);
+        Task task = task(project(manager), developer);
+        authenticateAs(developer);
+        when(taskRepository.findById("task-1")).thenReturn(Optional.of(task));
+        when(taskRepository.save(any(Task.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        for (TaskStatus status : TaskStatus.values()) {
+            TaskResponseDto response = taskService.updateTaskStatus("task-1", status);
+
+            assertEquals(status, response.getStatus());
+            assertEquals(status, task.getStatus());
+        }
+
+        verify(taskRepository, times(TaskStatus.values().length)).save(task);
+    }
 }
