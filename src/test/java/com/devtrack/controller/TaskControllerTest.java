@@ -149,4 +149,45 @@ class TaskControllerTest {
 
         verifyNoInteractions(taskService);
     }
+    @Test
+    void getsTaskById() throws Exception {
+
+        when(taskService.getTaskById("task-1"))
+                .thenReturn(response());
+
+        mvc.perform(get("/api/tasks/task-1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value("task-1"))
+                .andExpect(jsonPath("$.title").value("Implement JWT"));
+
+        verify(taskService).getTaskById("task-1");
+    }
+    @Test
+    void deletesTaskAndReturns204() throws Exception {
+
+        doNothing().when(taskService).deleteTask("task-1");
+
+        mvc.perform(delete("/api/tasks/task-1"))
+                .andExpect(status().isNoContent());
+
+        verify(taskService).deleteTask("task-1");
+    }
+    @Test
+    void updatesTaskStatus() throws Exception {
+
+        when(taskService.updateTaskStatus(
+                "task-1",
+                TaskStatus.DONE
+        )).thenReturn(response());
+
+        mvc.perform(patch("/api/tasks/task-1/status")
+                        .param("status", "DONE"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value("task-1"));
+
+        verify(taskService).updateTaskStatus(
+                "task-1",
+                TaskStatus.DONE
+        );
+    }
 }

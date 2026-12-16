@@ -9,6 +9,7 @@ import com.devtrack.entity.User;
 import com.devtrack.enums.TaskPriority;
 import com.devtrack.enums.TaskStatus;
 import com.devtrack.enums.UserRole;
+import com.devtrack.exception.DateMismatchException;
 import com.devtrack.exception.ResourceNotFoundException;
 import com.devtrack.repository.ProjectRepository;
 import com.devtrack.repository.TaskRepository;
@@ -482,4 +483,349 @@ class TaskServiceTest {
 
         verify(taskRepository, times(TaskStatus.values().length)).save(task);
     }
+
+    @Test
+    void rejectsTaskCreationWhenDueDateIsBeforeToday() {
+        User manager = user(
+                "manager-1",
+                "manager@example.com",
+                UserRole.MANAGER
+        );
+
+        Project project = project(manager);
+
+        authenticateAs(manager);
+
+        when(projectRepository.findById("project-1"))
+                .thenReturn(Optional.of(project));
+
+        TaskRequestDto request = new TaskRequestDto(
+                "Implement JWT",
+                "Add token authentication",
+                TaskPriority.HIGH,
+                LocalDate.now().minusDays(1),
+                null
+        );
+
+        assertThrows(
+                DateMismatchException.class,
+                () -> taskService.createTask("project-1", request)
+        );
+
+        verify(taskRepository, never()).save(any(Task.class));
+    }
+
+    @Test
+    void assignedDeveloperCanGetTheirTask() {
+
+        User manager = user(
+                "manager-1",
+                "manager@example.com",
+                UserRole.MANAGER
+        );
+
+        User developer = user(
+                "developer-1",
+                "developer@example.com",
+                UserRole.DEVELOPER
+        );
+
+        Project project = project(manager);
+        Task task = task(project, developer);
+
+        authenticateAs(developer);
+
+        when(taskRepository.findById("task-1"))
+                .thenReturn(Optional.of(task));
+
+        TaskResponseDto response = taskService.getTaskById("task-1");
+
+        assertEquals("task-1", response.getId());
+        assertEquals("Implement JWT", response.getTitle());
+        assertEquals("developer-1", response.getAssignedUserId());
+    }
+    @Test
+    void deniesDeveloperFromGettingAnotherDevelopersTask() {
+
+        User manager = user(
+                "manager-1",
+                "manager@example.com",
+                UserRole.MANAGER
+        );
+
+        User developer1 = user(
+                "developer-1",
+                "developer1@example.com",
+                UserRole.DEVELOPER
+        );
+
+        User developer2 = user(
+                "developer-2",
+                "developer2@example.com",
+                UserRole.DEVELOPER
+        );
+
+        Project project = project(manager);
+        Task task = task(project, developer2);
+
+        authenticateAs(developer1);
+
+        when(taskRepository.findById("task-1"))
+                .thenReturn(Optional.of(task));
+
+        assertThrows(
+                AccessDeniedException.class,
+                () -> taskService.getTaskById("task-1")
+        );
+    }
+    @Test
+    void managerCanUpdateTaskDetails() {
+
+        User manager = user(
+                "manager-1",
+                "manager@example.com",
+                UserRole.MANAGER
+        );
+
+        Project project = project(manager);
+        Task task = task(project, null);
+
+        authenticateAs(manager);
+
+        when(taskRepository.findById("task-1"))
+                .thenReturn(Optional.of(task));
+
+        when(taskRepository.save(any(Task.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        TaskUpdateRequestDto request = new TaskUpdateRequestDto(
+                "Updated task title",
+                "Updated description",
+                TaskStatus.IN_PROGRESS,
+                TaskPriority.MEDIUM,
+                LocalDate.of(2027, 1, 15),
+                null
+        );
+
+        TaskResponseDto response = taskService.updateTask(
+                "task-1",
+                request
+        );
+
+        assertEquals("Updated task title", response.getTitle());
+        assertEquals("Updated description", response.getDescription());
+        assertEquals(TaskStatus.IN_PROGRESS, response.getStatus());
+        assertEquals(TaskPriority.MEDIUM, response.getPriority());
+
+        verify(taskRepository).save(task);
+    }
+    @Test
+    void managerCanReassignTaskThroughUpdateTask() {
+
+        User manager = user(
+                "manager-1",
+                "manager@example.com",
+                UserRole.MANAGER
+        );
+
+        User developer = user(
+                "developer-1",
+                "developer@example.com",
+                UserRole.DEVELOPER
+        );
+
+        Project project = project(manager);
+        Task task = task(project, null);
+
+        authenticateAs(manager);
+
+        when(taskRepository.findById("task-1"))
+                .thenReturn(Optional.of(task));
+
+        when(userRepository.findById("developer-1"))
+                .thenReturn(Optional.of(developer));
+
+        when(taskRepository.save(any(Task.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        TaskUpdateRequestDto request = new TaskUpdateRequestDto(
+                "Implement JWT",
+                "Add token authentication",
+                TaskStatus.TODO,
+                TaskPriority.HIGH,
+                LocalDate.of(2027, 1, 15),
+                "developer-1"
+        );
+
+        TaskResponseDto response = taskService.updateTask(
+                "task-1",
+                request
+        );
+
+        assertEquals("developer-1", response.getAssignedUserId());
+
+        verify(projectService).checkDeveloperMembership(
+                project,
+                developer
+        );
+
+        verify(taskRepository).save(task);
+    }
+    @Test
+    void rejectsReassignmentToDeveloperWhoIsNotProjectMemberDuringUpdate() {
+
+        User manager = user(
+                "manager-1",
+                "manager@example.com",
+                UserRole.MANAGER
+        );
+
+        User developer = user(
+                "developer-1",
+                "developer@example.com",
+                UserRole.DEVELOPER
+        );
+
+        Project project = project(manager);
+        Task task = task(project, null);
+
+        authenticateAs(manager);
+
+        when(taskRepository.findById("task-1"))
+                .thenReturn(Optional.of(task));
+
+        when(userRepository.findById("developer-1"))
+                .thenReturn(Optional.of(developer));
+
+        doThrow(new AccessDeniedException("Developer is not a project member"))
+                .when(projectService)
+                .checkDeveloperMembership(project, developer);
+
+        TaskUpdateRequestDto request = new TaskUpdateRequestDto(
+                "Implement JWT",
+                "Add token authentication",
+                TaskStatus.TODO,
+                TaskPriority.HIGH,
+                LocalDate.of(2027, 1, 15),
+                "developer-1"
+        );
+
+        assertThrows(
+                AccessDeniedException.class,
+                () -> taskService.updateTask("task-1", request)
+        );
+
+        verify(taskRepository, never()).save(any(Task.class));
+    }
+    @Test
+    void managerCanDeleteTask() {
+
+        User manager = user(
+                "manager-1",
+                "manager@example.com",
+                UserRole.MANAGER
+        );
+
+        Project project = project(manager);
+        Task task = task(project, null);
+
+        authenticateAs(manager);
+
+        when(taskRepository.findById("task-1"))
+                .thenReturn(Optional.of(task));
+
+        taskService.deleteTask("task-1");
+
+        verify(projectService).checkProjectAccess(project, manager);
+        verify(taskRepository).delete(task);
+    }
+    @Test
+    void deniesManagerFromDeletingAnotherManagersTask() {
+
+        User owner = user(
+                "manager-1",
+                "manager@example.com",
+                UserRole.MANAGER
+        );
+
+        User anotherManager = user(
+                "manager-2",
+                "another@example.com",
+                UserRole.MANAGER
+        );
+
+        Project project = project(owner);
+        Task task = task(project, null);
+
+        authenticateAs(anotherManager);
+
+        when(taskRepository.findById("task-1"))
+                .thenReturn(Optional.of(task));
+
+        doThrow(new AccessDeniedException("Access denied"))
+                .when(projectService)
+                .checkProjectAccess(project, anotherManager);
+
+        assertThrows(
+                AccessDeniedException.class,
+                () -> taskService.deleteTask("task-1")
+        );
+
+        verify(taskRepository, never()).delete(any(Task.class));
+    }
+    @Test
+    void throwsWhenDeletingMissingTask() {
+
+        User manager = user(
+                "manager-1",
+                "manager@example.com",
+                UserRole.MANAGER
+        );
+
+        authenticateAs(manager);
+
+        when(taskRepository.findById("missing"))
+                .thenReturn(Optional.empty());
+
+        assertThrows(
+                ResourceNotFoundException.class,
+                () -> taskService.deleteTask("missing")
+        );
+
+        verify(taskRepository, never()).delete(any(Task.class));
+    }
+    @Test
+    void rejectsTaskUpdateWhenDueDateIsBeforeTaskCreationDate() {
+
+        User manager = user(
+                "manager-1",
+                "manager@example.com",
+                UserRole.MANAGER
+        );
+
+        Project project = project(manager);
+        Task task = task(project, null);
+
+        authenticateAs(manager);
+
+        when(taskRepository.findById("task-1"))
+                .thenReturn(Optional.of(task));
+
+        TaskUpdateRequestDto request = new TaskUpdateRequestDto(
+                "Updated title",
+                "Updated description",
+                TaskStatus.IN_PROGRESS,
+                TaskPriority.HIGH,
+                LocalDate.of(2026, 11, 30),
+                null
+        );
+
+        assertThrows(
+                DateMismatchException.class,
+                () -> taskService.updateTask("task-1", request)
+        );
+
+        verify(taskRepository, never()).save(any(Task.class));
+    }
+
 }
