@@ -447,7 +447,7 @@ class TaskServiceTest {
         authenticateAs(developer);
         when(taskRepository.findById("task-1")).thenReturn(Optional.of(task));
 
-        assertThrows(AccessDeniedException.class,
+        assertThrows(com.devtrack.exception.AccessDeniedException.class,
                 () -> taskService.updateTaskStatus("task-1", TaskStatus.DONE));
 
         verify(taskRepository, never()).save(any(Task.class));
@@ -574,7 +574,7 @@ class TaskServiceTest {
                 .thenReturn(Optional.of(task));
 
         assertThrows(
-                AccessDeniedException.class,
+                com.devtrack.exception.AccessDeniedException.class,
                 () -> taskService.getTaskById("task-1")
         );
     }
