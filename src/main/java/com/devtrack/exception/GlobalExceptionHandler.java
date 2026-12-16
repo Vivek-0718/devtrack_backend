@@ -47,15 +47,11 @@ public class GlobalExceptionHandler {
         );
     }
 
-    @ExceptionHandler(com.devtrack.exception.AccessDeniedException.class)
-    public ResponseEntity<Map<String, String>> handleAccessDeniedException(
-            com.devtrack.exception.AccessDeniedException exception
-    ) {
-        return ResponseEntity
-                .status(HttpStatus.FORBIDDEN)
-                .body(Map.of("error", exception.getMessage()));
+    @ResponseStatus(HttpStatus.FORBIDDEN)
+    @ExceptionHandler(AccessDeniedException.class)
+    public Map<String, String> handleAccessDeniedException(AccessDeniedException exception) {
+        return Map.of("error", exception.getMessage());
     }
-
 
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     @ExceptionHandler(DateMismatchException.class)
