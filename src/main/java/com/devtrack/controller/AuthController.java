@@ -36,6 +36,9 @@ public class AuthController {
             UserService userService,
             @Value("${app.auth.cookie-secure:false}") boolean cookieSecure,
             @Value("${app.auth.cookie-same-site:Lax}") String cookieSameSite) {
+        if ("None".equalsIgnoreCase(cookieSameSite) && !cookieSecure) {
+            throw new IllegalArgumentException("SameSite=None requires a Secure refresh cookie");
+        }
         this.authService = authService;
         this.refreshTokenService = refreshTokenService;
         this.revokedAccessTokenService = revokedAccessTokenService;

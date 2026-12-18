@@ -51,9 +51,21 @@ openssl rand -base64 32
 | POST | `/api/auth/refresh` | Rotate the refresh cookie and issue a new access token |
 | POST | `/api/auth/logout` | Revoke the refresh session and current access token; clear the cookie |
 
-Refresh tokens are opaque random values. Only their SHA-256 hashes are stored in MySQL. The raw refresh token is sent only in an HttpOnly cookie scoped to `/api/auth`; JavaScript cannot read it. Refresh rotates the token on every successful call, so a previous refresh token cannot be replayed.
+Refresh tokens are opaque random values. Only their SHA-256 hashes are stored in MySQL. The raw refresh token is sent only in an HttpOnly cookie scoped to `/api/auth`; JavaScript cannot read it. Refresh rotates the token on every successful call, so a previous refresh token cannot be replayed. A database version field prevents two concurrent refresh requests from successfully rotating the same refresh-token row.
 
 The access token remains a bearer token in the response body and should be kept in client memory. Logout records the access token hash until its JWT expiry, so that token is rejected immediately by the JWT filter. Inactive refresh tokens cannot be used again. Configure a short access-token lifetime and use HTTPS with `AUTH_COOKIE_SECURE=true` outside local development.
+
+### Browser integration flow
+
+Configure the frontend HTTP client to send credentials for auth requests (for example, Axios `withCredentials: true`). The refresh cookie is managed by the browser and must never be read or copied into JavaScript.
+
+1. On application startup or page reload, call `POST /api/auth/refresh` with credentials included.
+2. Keep the returned access token in memory, then call `GET /api/auth/me` with the bearer token to hydrate the current user's ID, name, email, and role.
+3. On login, keep the returned access token in memory; the server sets the HttpOnly refresh cookie.
+4. On logout, call `POST /api/auth/logout` with credentials included and the current bearer token, then clear the in-memory authentication state.
+5. If refresh returns HTTP 401, clear client auth state and show the login screen.
+
+Do not persist the access token in localStorage or sessionStorage. The browser automatically sends the HttpOnly cookie only to the configured API origin/path.
 
 The `/api/auth/me` response is a safe `UserResponseDto`; it never includes the password hash.
 
