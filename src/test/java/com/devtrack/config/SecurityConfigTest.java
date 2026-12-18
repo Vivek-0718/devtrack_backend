@@ -77,6 +77,12 @@ class SecurityConfigTest {
     }
 
     @Test
+    void healthEndpointIsPublicWithoutBearerToken() throws Exception {
+        mvc.perform(get("/api/health"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
     void protectedEndpointWithoutTokenReturns401() throws Exception {
         mvc.perform(get("/test/protected"))
                 .andExpect(status().isUnauthorized());
