@@ -79,7 +79,7 @@ Paste the output as the value of `JWT_SECRET` in your local `.env`. Do not commi
 | POST | `/api/auth/refresh` | Rotate the refresh cookie and issue a new access token |
 | POST | `/api/auth/logout` | Revoke the refresh session and current access token; clear the cookie |
 
-Refresh tokens are opaque random values. Only their SHA-256 hashes are stored in MySQL. The raw refresh token is sent only in an HttpOnly cookie scoped to `/api/auth`; JavaScript cannot read it. Refresh rotates the token on every successful call, so a previous refresh token cannot be replayed. Optimistic locking on refresh-token rows prevents two concurrent refresh requests from successfully rotating the same token.
+Refresh tokens are opaque random values. Only their SHA-256 hashes are stored in MySQL. The raw refresh token is sent only in an HttpOnly cookie scoped to `/api/auth`; JavaScript cannot read it. Browser refresh and logout requests must send an `Origin` matching `CORS_ALLOWED_ORIGINS`; requests without an Origin header are supported for non-browser clients. Refresh rotates the token on every successful call, so a previous refresh token cannot be replayed. Optimistic locking on refresh-token rows prevents two concurrent refresh requests from successfully rotating the same token.
 
 The access token remains a bearer token in the response body and should be kept in client memory. Logout records the access token hash until its JWT expiry, so the token is rejected immediately by the JWT filter. Configure a short access-token lifetime and use HTTPS with `AUTH_COOKIE_SECURE=true` outside local development. `SameSite=None` requires a secure cookie.
 

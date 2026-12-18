@@ -55,7 +55,8 @@ class AuthControllerTest {
         LocalValidatorFactoryBean validator = new LocalValidatorFactoryBean();
         validator.afterPropertiesSet();
         mvc = MockMvcBuilders.standaloneSetup(new AuthController(
-                        authService, refreshTokenService, revokedAccessTokenService, userService, false, "Lax"))
+                        authService, refreshTokenService, revokedAccessTokenService, userService,
+                        false, "Lax", "http://localhost:5173"))
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .setValidator(validator)
                 .build();
@@ -130,10 +131,21 @@ class AuthControllerTest {
     }
 
     @Test
+    void refreshRejectsUntrustedBrowserOrigin() throws Exception {
+        mvc.perform(post("/api/auth/refresh")
+                        .cookie(new jakarta.servlet.http.Cookie(AuthController.REFRESH_COOKIE_NAME, "old-refresh"))
+                        .header(HttpHeaders.ORIGIN, "https://untrusted.example"))
+                .andExpect(status().isForbidden());
+
+        verify(refreshTokenService, never()).rotate(anyString());
+    }
+
+    @Test
     void logoutRevokesRefreshAndAccessTokensAndClearsCookie() throws Exception {
         mvc.perform(post("/api/auth/logout")
                         .cookie(new jakarta.servlet.http.Cookie(AuthController.REFRESH_COOKIE_NAME, "refresh-value"))
-                        .header(HttpHeaders.AUTHORIZATION, "Bearer access-value"))
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer access-value")
+                        .header(HttpHeaders.ORIGIN, "http://localhost:5173"))
                 .andExpect(status().isNoContent())
                 .andExpect(header().string(HttpHeaders.SET_COOKIE,
                         org.hamcrest.Matchers.allOf(

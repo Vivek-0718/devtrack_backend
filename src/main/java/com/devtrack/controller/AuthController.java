@@ -16,6 +16,11 @@ import org.springframework.web.bind.annotation.*;
 
 import java.security.Principal;
 import java.time.Duration;
+import java.util.Arrays;
+import java.util.Set;
+
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.http.HttpStatus;
 
 @RestController
 @RequestMapping("/api/auth")
@@ -28,6 +33,7 @@ public class AuthController {
     private final UserService userService;
     private final boolean cookieSecure;
     private final String cookieSameSite;
+    private final Set<String> allowedOrigins;
 
     public AuthController(
             AuthService authService,
@@ -35,7 +41,8 @@ public class AuthController {
             RevokedAccessTokenService revokedAccessTokenService,
             UserService userService,
             @Value("${app.auth.cookie-secure:false}") boolean cookieSecure,
-            @Value("${app.auth.cookie-same-site:Lax}") String cookieSameSite) {
+            @Value("${app.auth.cookie-same-site:Lax}") String cookieSameSite,
+            @Value("${app.cors.allowed-origins:http://localhost:5173}") String allowedOrigins) {
         if ("None".equalsIgnoreCase(cookieSameSite) && !cookieSecure) {
             throw new IllegalArgumentException("SameSite=None requires a Secure refresh cookie");
         }
@@ -45,6 +52,10 @@ public class AuthController {
         this.userService = userService;
         this.cookieSecure = cookieSecure;
         this.cookieSameSite = cookieSameSite;
+        this.allowedOrigins = Arrays.stream(allowedOrigins.split(","))
+                .map(String::trim)
+                .filter(origin -> !origin.isEmpty())
+                .collect(java.util.stream.Collectors.toUnmodifiableSet());
     }
 
     @PostMapping("/login")
@@ -58,7 +69,9 @@ public class AuthController {
 
     @PostMapping("/refresh")
     public ResponseEntity<AuthResponseDto> refresh(
-            @CookieValue(name = REFRESH_COOKIE_NAME, required = false) String refreshToken) {
+            @CookieValue(name = REFRESH_COOKIE_NAME, required = false) String refreshToken,
+            @RequestHeader(name = HttpHeaders.ORIGIN, required = false) String origin) {
+        validateBrowserOrigin(origin);
         RefreshTokenService.IssuedRefreshToken rotated = refreshTokenService.rotate(refreshToken);
         AuthResponseDto response = authService.issueAccessToken(rotated.user());
         return ResponseEntity.ok()
@@ -69,7 +82,9 @@ public class AuthController {
     @PostMapping("/logout")
     public ResponseEntity<Void> logout(
             @CookieValue(name = REFRESH_COOKIE_NAME, required = false) String refreshToken,
-            @RequestHeader(name = HttpHeaders.AUTHORIZATION, required = false) String authorization) {
+            @RequestHeader(name = HttpHeaders.AUTHORIZATION, required = false) String authorization,
+            @RequestHeader(name = HttpHeaders.ORIGIN, required = false) String origin) {
+        validateBrowserOrigin(origin);
         refreshTokenService.revoke(refreshToken);
         revokedAccessTokenService.revoke(extractBearerToken(authorization));
         return ResponseEntity.noContent()
@@ -102,6 +117,12 @@ public class AuthController {
                 .maxAge(Duration.ZERO)
                 .build()
                 .toString();
+    }
+
+    private void validateBrowserOrigin(String origin) {
+        if (origin != null && !origin.isBlank() && !allowedOrigins.contains(origin)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Request origin is not allowed");
+        }
     }
 
     private String extractBearerToken(String authorization) {
