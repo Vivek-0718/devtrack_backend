@@ -4,6 +4,7 @@ import com.devtrack.dto.BugRequestDto;
 import com.devtrack.dto.BugResponseDto;
 import com.devtrack.entity.Bug;
 import com.devtrack.entity.Project;
+import com.devtrack.entity.ProjectMember;
 import com.devtrack.entity.User;
 import com.devtrack.enums.BugSeverity;
 import com.devtrack.enums.BugStatus;
@@ -12,6 +13,7 @@ import com.devtrack.exception.AccessDeniedException;
 import com.devtrack.exception.ResourceNotFoundException;
 import com.devtrack.mapper.BugMapper;
 import com.devtrack.repository.BugRepository;
+import com.devtrack.repository.ProjectMemberRepository;
 import com.devtrack.repository.ProjectRepository;
 import com.devtrack.repository.UserRepository;
 import org.junit.jupiter.api.AfterEach;
@@ -32,13 +34,14 @@ import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class BugServiceTest {
-
     @Mock private BugRepository bugRepository;
     @Mock private ProjectRepository projectRepository;
     @Mock private UserRepository userRepository;
     @Mock private ProjectService projectService;
+    @Mock private ProjectMemberRepository projectMemberRepository;
 
     private BugService bugService;
+    private User admin;
     private User manager;
     private User developer;
     private Project project;
@@ -46,7 +49,8 @@ class BugServiceTest {
     @BeforeEach
     void setUp() {
         bugService = new BugService(bugRepository, projectRepository, userRepository,
-                projectService, new BugMapper());
+                projectService, new BugMapper(), projectMemberRepository);
+        admin = user("admin-1", "admin@example.com", UserRole.ADMIN);
         manager = user("manager-1", "manager@example.com", UserRole.MANAGER);
         developer = user("developer-1", "developer@example.com", UserRole.DEVELOPER);
         project = new Project();
@@ -146,6 +150,56 @@ class BugServiceTest {
         assertEquals(1, response.size());
         assertEquals("bug-1", response.get(0).getId());
         verify(projectService).checkProjectAccess(project, manager);
+    }
+
+    @Test
+    void adminCanListBugsAcrossAllProjects() {
+        authenticate(admin);
+        when(bugRepository.findAllByOrderByCreatedAtDesc()).thenReturn(List.of(bug(BugStatus.OPEN, null)));
+
+        List<BugResponseDto> response = bugService.listAccessibleBugs();
+
+        assertEquals(1, response.size());
+        verify(bugRepository).findAllByOrderByCreatedAtDesc();
+        verifyNoInteractions(projectMemberRepository);
+    }
+
+    @Test
+    void managerCanListBugsOnlyFromOwnedProjects() {
+        authenticate(manager);
+        when(bugRepository.findByProject_Owner_IdOrderByCreatedAtDesc("manager-1"))
+                .thenReturn(List.of(bug(BugStatus.OPEN, null)));
+
+        List<BugResponseDto> response = bugService.listAccessibleBugs();
+
+        assertEquals(1, response.size());
+        verify(bugRepository).findByProject_Owner_IdOrderByCreatedAtDesc("manager-1");
+        verifyNoInteractions(projectMemberRepository);
+    }
+
+    @Test
+    void developerCanListBugsOnlyFromMemberProjects() {
+        authenticate(developer);
+        ProjectMember membership = new ProjectMember();
+        membership.setProject(project);
+        membership.setUser(developer);
+        when(projectMemberRepository.findByUser_Id("developer-1")).thenReturn(List.of(membership));
+        when(bugRepository.findByProject_IdInOrderByCreatedAtDesc(List.of("project-1")))
+                .thenReturn(List.of(bug(BugStatus.OPEN, developer)));
+
+        List<BugResponseDto> response = bugService.listAccessibleBugs();
+
+        assertEquals(1, response.size());
+        verify(bugRepository).findByProject_IdInOrderByCreatedAtDesc(List.of("project-1"));
+    }
+
+    @Test
+    void developerWithNoProjectMembershipGetsEmptyBugList() {
+        authenticate(developer);
+        when(projectMemberRepository.findByUser_Id("developer-1")).thenReturn(List.of());
+
+        assertTrue(bugService.listAccessibleBugs().isEmpty());
+        verifyNoInteractions(bugRepository);
     }
 
     @Test

@@ -78,14 +78,12 @@ class SecurityConfigTest {
 
     @Test
     void healthEndpointIsPublicWithoutBearerToken() throws Exception {
-        mvc.perform(get("/api/health"))
-                .andExpect(status().isOk());
+        mvc.perform(get("/api/health")).andExpect(status().isOk());
     }
 
     @Test
     void protectedEndpointWithoutTokenReturns401() throws Exception {
-        mvc.perform(get("/test/protected"))
-                .andExpect(status().isUnauthorized());
+        mvc.perform(get("/test/protected")).andExpect(status().isUnauthorized());
     }
 
     @Test
@@ -109,7 +107,6 @@ class SecurityConfigTest {
                 .andExpect(status().isBadRequest());
     }
 
-
     @Test
     void loginRouteIsPublicWithoutBearerToken() throws Exception {
         mvc.perform(post("/api/auth/login")
@@ -121,16 +118,26 @@ class SecurityConfigTest {
     }
 
     @Test
+    void logoutEndpointCanBeCalledToClearASession() throws Exception {
+        mvc.perform(post("/api/auth/logout")).andExpect(status().isNoContent());
+    }
+
+    @Test
+    void developerCannotSearchProjectMemberDirectory() throws Exception {
+        mvc.perform(get("/api/users")
+                        .header("Authorization", "Bearer " + tokenFor("developer@example.com", "DEVELOPER")))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
     void authRoutesAreNotPublicForOtherHttpMethods() throws Exception {
-        mvc.perform(get("/api/auth/register"))
-                .andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/auth/register")).andExpect(status().isUnauthorized());
     }
 
     @Test
     void developerCannotCreateProject() throws Exception {
         mvc.perform(post("/api/projects")
-                        .header("Authorization",
-                                "Bearer " + tokenFor("developer@example.com", "DEVELOPER"))
+                        .header("Authorization", "Bearer " + tokenFor("developer@example.com", "DEVELOPER"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"name":"Restricted project","description":"Developer cannot create projects"}
@@ -141,8 +148,7 @@ class SecurityConfigTest {
     @Test
     void developerCannotCreateTask() throws Exception {
         mvc.perform(post("/api/projects/project-1/tasks")
-                        .header("Authorization",
-                                "Bearer " + tokenFor("developer@example.com", "DEVELOPER"))
+                        .header("Authorization", "Bearer " + tokenFor("developer@example.com", "DEVELOPER"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"title":"Restricted task","description":"Developer cannot create tasks"}
@@ -160,8 +166,7 @@ class SecurityConfigTest {
     @Test
     void managerCannotAccessAdminOnlyEndpoint() throws Exception {
         mvc.perform(get("/test/admin")
-                        .header("Authorization",
-                                "Bearer " + tokenFor("manager@example.com", "MANAGER")))
+                        .header("Authorization", "Bearer " + tokenFor("manager@example.com", "MANAGER")))
                 .andExpect(status().isForbidden());
     }
 
@@ -175,15 +180,13 @@ class SecurityConfigTest {
     @Test
     void adminCannotAccessDeveloperOnlyEndpoint() throws Exception {
         mvc.perform(get("/test/developer")
-                        .header("Authorization",
-                                "Bearer " + tokenFor("admin@example.com", "ADMIN")))
+                        .header("Authorization", "Bearer " + tokenFor("admin@example.com", "ADMIN")))
                 .andExpect(status().isForbidden());
     }
 
     @Test
     void unauthenticatedUserCannotAccessProtectedEndpoint() throws Exception {
-        mvc.perform(get("/test/developer"))
-                .andExpect(status().isUnauthorized());
+        mvc.perform(get("/test/developer")).andExpect(status().isUnauthorized());
     }
 
     @Test
@@ -196,9 +199,7 @@ class SecurityConfigTest {
     @Test
     void developerCannotAddProjectMembers() throws Exception {
         mvc.perform(post("/api/projects/project-1/members/developer-2")
-                        .header("Authorization",
-                                "Bearer " + tokenFor("developer@example.com", "DEVELOPER")))
+                        .header("Authorization", "Bearer " + tokenFor("developer@example.com", "DEVELOPER")))
                 .andExpect(status().isForbidden());
     }
-
 }

@@ -19,12 +19,8 @@ public class JwtService {
     private long expiration;
 
     public String generateToken(UserDetails userDetails) {
-
         Date now = new Date();
-
-        Date expiry = new Date(
-                now.getTime() + expiration
-        );
+        Date expiry = new Date(now.getTime() + expiration);
 
         return Jwts.builder()
                 .subject(userDetails.getUsername())
@@ -40,34 +36,27 @@ public class JwtService {
     }
 
     public String extractUsername(String token) {
-        return Jwts.parser()
-                .verifyWith(getSigningKey())
-                .build()
-                .parseSignedClaims(token)
-                .getPayload()
-                .getSubject();
+        return parseToken(token).getSubject();
+    }
+
+    public Date extractExpiration(String token) {
+        return parseToken(token).getExpiration();
     }
 
     public boolean isTokenValid(String token, UserDetails userDetails) {
         String email = extractUsername(token);
-
-        return email.equals(userDetails.getUsername())
-                && !isTokenExpired(token);
+        return email.equals(userDetails.getUsername()) && !extractExpiration(token).before(new Date());
     }
 
-    private boolean isTokenExpired(String token) {
-        Date expirationDate = Jwts.parser()
+    private io.jsonwebtoken.Claims parseToken(String token) {
+        return Jwts.parser()
                 .verifyWith(getSigningKey())
                 .build()
                 .parseSignedClaims(token)
-                .getPayload()
-                .getExpiration();
-
-        return expirationDate.before(new Date());
+                .getPayload();
     }
 
     public long getExpirationSeconds() {
         return expiration / 1000;
     }
-
 }
