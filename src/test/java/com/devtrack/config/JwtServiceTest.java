@@ -48,6 +48,12 @@ class JwtServiceTest {
     }
 
     @Test
+    void extractsExpirationFromAccessToken() {
+        String token = jwtService.generateToken(user);
+        assertNotNull(jwtService.extractExpiration(token));
+    }
+
+    @Test
     void exposesExpirationInSeconds() {
         assertEquals(60, jwtService.getExpirationSeconds());
     }
@@ -67,17 +73,9 @@ class JwtServiceTest {
 
     @Test
     void rejectsExpiredToken() {
-        ReflectionTestUtils.setField(
-                jwtService,
-                "expiration",
-                -1000L
-        );
-
+        ReflectionTestUtils.setField(jwtService, "expiration", -1000L);
         String expiredToken = jwtService.generateToken(user);
 
-        assertThrows(
-                JwtException.class,
-                () -> jwtService.isTokenValid(expiredToken, user)
-        );
+        assertThrows(JwtException.class, () -> jwtService.isTokenValid(expiredToken, user));
     }
 }

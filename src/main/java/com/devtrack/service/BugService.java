@@ -4,6 +4,7 @@ import com.devtrack.dto.BugRequestDto;
 import com.devtrack.dto.BugResponseDto;
 import com.devtrack.entity.Bug;
 import com.devtrack.entity.Project;
+import com.devtrack.entity.ProjectMember;
 import com.devtrack.entity.User;
 import com.devtrack.enums.BugStatus;
 import com.devtrack.enums.UserRole;
@@ -11,11 +12,13 @@ import com.devtrack.exception.AccessDeniedException;
 import com.devtrack.exception.ResourceNotFoundException;
 import com.devtrack.mapper.BugMapper;
 import com.devtrack.repository.BugRepository;
+import com.devtrack.repository.ProjectMemberRepository;
 import com.devtrack.repository.ProjectRepository;
 import com.devtrack.repository.UserRepository;
 import jakarta.transaction.Transactional;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
+
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -26,14 +29,21 @@ public class BugService {
     private final UserRepository userRepository;
     private final ProjectService projectService;
     private final BugMapper bugMapper;
+    private final ProjectMemberRepository projectMemberRepository;
 
-    public BugService(BugRepository bugRepository, ProjectRepository projectRepository,
-                      UserRepository userRepository, ProjectService projectService, BugMapper bugMapper) {
+    public BugService(
+            BugRepository bugRepository,
+            ProjectRepository projectRepository,
+            UserRepository userRepository,
+            ProjectService projectService,
+            BugMapper bugMapper,
+            ProjectMemberRepository projectMemberRepository) {
         this.bugRepository = bugRepository;
         this.projectRepository = projectRepository;
         this.userRepository = userRepository;
         this.projectService = projectService;
         this.bugMapper = bugMapper;
+        this.projectMemberRepository = projectMemberRepository;
     }
 
     @Transactional
@@ -44,6 +54,27 @@ public class BugService {
                 .orElseThrow(() -> new ResourceNotFoundException("Project not found"));
         projectService.checkProjectAccess(project, reporter);
         return bugMapper.toResponse(bugRepository.save(bugMapper.toEntity(request, project, reporter)));
+    }
+
+    @Transactional
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER', 'DEVELOPER')")
+    public List<BugResponseDto> listAccessibleBugs() {
+        User currentUser = projectService.getCurrentUser();
+        List<Bug> bugs = switch (currentUser.getRole()) {
+            case ADMIN -> bugRepository.findAllByOrderByCreatedAtDesc();
+            case MANAGER -> bugRepository.findByProject_Owner_IdOrderByCreatedAtDesc(currentUser.getId());
+            case DEVELOPER -> {
+                List<String> projectIds = projectMemberRepository.findByUser_Id(currentUser.getId())
+                        .stream()
+                        .map(ProjectMember::getProject)
+                        .map(Project::getId)
+                        .toList();
+                yield projectIds.isEmpty()
+                        ? List.of()
+                        : bugRepository.findByProject_IdInOrderByCreatedAtDesc(projectIds);
+            }
+        };
+        return bugs.stream().map(bugMapper::toResponse).toList();
     }
 
     @Transactional
@@ -103,8 +134,10 @@ public class BugService {
             case RESOLVED -> newStatus == BugStatus.CLOSED;
             case CLOSED -> false;
         };
-        if (!allowed) throw new IllegalArgumentException(
-                "Invalid bug status transition: " + bug.getStatus() + " -> " + newStatus);
+        if (!allowed) {
+            throw new IllegalArgumentException(
+                    "Invalid bug status transition: " + bug.getStatus() + " -> " + newStatus);
+        }
         bug.setStatus(newStatus);
         bug.setUpdatedAt(LocalDateTime.now());
         return bugMapper.toResponse(bugRepository.save(bug));

@@ -22,7 +22,6 @@ import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class BugControllerTest {
-
     @Mock private BugService bugService;
     @InjectMocks private BugController bugController;
 
@@ -35,6 +34,17 @@ class BugControllerTest {
         ResponseEntity<BugResponseDto> result = bugController.reportBug("project-1", request);
 
         assertEquals(HttpStatus.CREATED, result.getStatusCode());
+        assertEquals(response, result.getBody());
+    }
+
+    @Test
+    void listsAccessibleBugsWithoutRequiringProjectId() {
+        List<BugResponseDto> response = List.of(new BugResponseDto());
+        when(bugService.listAccessibleBugs()).thenReturn(response);
+
+        ResponseEntity<List<BugResponseDto>> result = bugController.listAccessibleBugs();
+
+        assertEquals(HttpStatus.OK, result.getStatusCode());
         assertEquals(response, result.getBody());
     }
 

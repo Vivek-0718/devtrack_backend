@@ -1,5 +1,6 @@
 package com.devtrack.config;
 
+import com.devtrack.service.RevokedAccessTokenService;
 import jakarta.servlet.FilterChain;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -39,6 +40,24 @@ class JwtAuthenticationFilterTest {
 
         assertNotNull(SecurityContextHolder.getContext().getAuthentication());
         assertEquals("jane@example.com", SecurityContextHolder.getContext().getAuthentication().getName());
+        verify(chain).doFilter(request, response);
+    }
+
+    @Test
+    void revokedAccessTokenIsNotAuthenticated() throws Exception {
+        RevokedAccessTokenService revocationService = mock(RevokedAccessTokenService.class);
+        JwtAuthenticationFilter revocationAwareFilter =
+                new JwtAuthenticationFilter(jwtService, userDetailsService, revocationService);
+        when(revocationService.isRevoked("revoked-token")).thenReturn(true);
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.addHeader("Authorization", "Bearer revoked-token");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        FilterChain chain = mock(FilterChain.class);
+
+        revocationAwareFilter.doFilter(request, response, chain);
+
+        assertNull(SecurityContextHolder.getContext().getAuthentication());
+        verifyNoInteractions(jwtService, userDetailsService);
         verify(chain).doFilter(request, response);
     }
 
