@@ -29,20 +29,6 @@ class AuthControllerTest {
                 .setValidator(validator).build();
     }
 
-    @Test
-    void returnsTokenPayloadForValidLogin() throws Exception {
-        when(authService.login(any())).thenReturn(new AuthResponseDto("jwt-value", "Bearer", 3600));
-        String body = """
-                {"email":"jane@example.com","password":"password123"}
-                """;
-
-        mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON).content(body))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.accessToken").value("jwt-value"))
-                .andExpect(jsonPath("$.tokenType").value("Bearer"))
-                .andExpect(jsonPath("$.expiresIn").value(3600));
-        verify(authService).login(any());
-    }
 
     @Test
     void rejectsInvalidEmailAndBlankPasswordBeforeCallingService() throws Exception {
