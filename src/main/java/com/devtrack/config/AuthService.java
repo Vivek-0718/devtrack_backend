@@ -65,7 +65,7 @@ public class AuthService {
         return ResponseCookie.from("jwt", "")
                 .httpOnly(true)
                 .secure(cookieSecure)
-                .sameSite("Lax")
+                .sameSite(cookieSameSite)
                 .path("/")
                 .maxAge(0)
                 .build();
